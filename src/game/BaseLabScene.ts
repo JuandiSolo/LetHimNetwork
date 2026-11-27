@@ -18,6 +18,7 @@ import {
 } from '@core/cables';
 import { panelLetterOf } from '@core/scenario';
 import type { Cable, CableType, PhysicalAssignment, PortId, JackStatus, PatchFace } from '@core/types';
+import { preloadAssets } from './assets';
 
 // Phaser 4 type aliases - using any to avoid namespace issues
 type PhaserPointer = any;
@@ -50,6 +51,10 @@ export abstract class BaseLabScene extends Phaser.Scene {
 
   protected abstract buildStaticLayout(): void;   // Called ONCE: devices, boxes, texts, zones
   protected abstract getCurrentView(): 'cage' | 'pc'; // 'cage' or 'pc'
+
+  preload() {
+    preloadAssets(this);
+  }
 
   create() {
     this.unsub = gameStore.subscribe(() => { this.dirtyDynamic = true; });

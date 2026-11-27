@@ -5,6 +5,7 @@
 
 import Phaser from 'phaser';
 import { BaseLabScene, PortInfo } from './BaseLabScene';
+import { addSprite } from './assets';
 import { gameStore } from '@app/store';
 import { getRouterPortNames, panelLetterOf } from '@core/scenario';
 import type { PhysicalAssignment, Cable } from '@core/types';
@@ -141,6 +142,9 @@ export class CageScene extends BaseLabScene {
   }
 
   private renderSwitch(physicalId: string, x: number, y: number) {
+    // First art sprite (pipeline check). Stage 3 replaces the mock boxes with full-size hardware.
+    addSprite(this, 'hardware/switch_mini', x, y - 55, 3);
+
     this.addDeviceBox(x - 100, y - 30, 200, 60, 'SWITCH', 0x44aa44);
     this.add.text(x, y - 10, 'SWITCH', { fontSize: '14px', color: '#fff', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
     this.add.text(x, y + 10, physicalId, { fontSize: '11px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);

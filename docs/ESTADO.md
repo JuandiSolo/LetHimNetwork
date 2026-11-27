@@ -170,3 +170,9 @@
 - Prueba: 40 generaciones `create_image_pixflux`; saldo final 0/40 (`get_balance`).
 - Resultado: borradores en `docs/art/drafts/` (menú, personajes, fondos, cables, cuadernos, iconos). Notas: `docs/art/drafts/NOTES_overnight_v1.md`.
 - Limitaciones: requieren retoques manuales; sin integrar al juego; no revisados todavía como finales; confirmar color de cable directo/cruzado.
+
+## 2026-11-27 — Integración de arte, etapas 0–1 (rama `art-integration`)
+- Base (tras `npm ci`): `npm test` 43/43; `npm run build` correcto.
+- Nuevo: `npm run assets` copia 85 imágenes a `public/assets/` y genera `src/assets/manifest.generated.ts` (los PNG en carpetas `final/` tienen prioridad). Carga en Phaser (`src/game/assets.ts`) y primer sprite (`switch_mini`) en la jaula, provisional.
+- Resultado: `npm test` 47/47; `npm run build` correcto; en navegador, `switch_mini.png` responde 200 y se ve en dev (:5173) y en `npm run preview` (:4173).
+- Limitaciones: el resto del juego sigue con mocks; URL publicada de Pages no probada; en dev se saltó el quiz mediante el store; permisos de arte basado en fotos pendientes; `npm ci` reporta 6 vulnerabilidades sin revisar.

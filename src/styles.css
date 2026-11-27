@@ -1638,3 +1638,8 @@ h4 {
     min-height: 400px;
   }
 }
+/* Pixel art: never smooth scaled game images */
+.pixel-art,
+.lab-canvas canvas {
+  image-rendering: pixelated;
+}
