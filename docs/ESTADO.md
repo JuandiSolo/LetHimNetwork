@@ -165,3 +165,8 @@
 **Próximo paso (H0 cierre formal):**
 - Pedir a Gabriel URL/slug real de GitHub Pages para configurar `base` en vite.config.ts
 - Deploy a Pages para validación final
+
+## 2026-11-26 — Borradores de arte (PixelLab)
+- Prueba: 40 generaciones `create_image_pixflux`; saldo final 0/40 (`get_balance`).
+- Resultado: borradores en `docs/art/drafts/` (menú, personajes, fondos, cables, cuadernos, iconos). Notas: `docs/art/drafts/NOTES_overnight_v1.md`.
+- Limitaciones: requieren retoques manuales; sin integrar al juego; no revisados todavía como finales; confirmar color de cable directo/cruzado.
