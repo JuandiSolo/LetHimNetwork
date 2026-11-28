@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { useGameStore, dispatch } from '@app/store';
+import { Character } from './ScreenArt';
 
 const QUESTIONS = [
   {
@@ -85,9 +86,11 @@ export function Quiz(): React.ReactElement | null {
   if (phase !== 'QUIZ') return null;
 
   return (
-    <div className="quiz">
-      <div className="quiz-card">
-        <h2>Miniquiz - Topología 1 / RIPv1</h2>
+    <div className="screen screen-quiz">
+      <div className="stage">
+      <Character asset="characters/miguel" />
+      <div className="pixel-frame quiz-card">
+        <h2 className="title-tag">Miniquiz - Topología 1 / RIPv1</h2>
         <p className="quiz-note">Responda las 3 preguntas correctamente para acceder a la jaula.</p>
 
         {passed && (
@@ -142,6 +145,7 @@ export function Quiz(): React.ReactElement | null {
             )}
           </>
         )}
+      </div>
       </div>
     </div>
   );

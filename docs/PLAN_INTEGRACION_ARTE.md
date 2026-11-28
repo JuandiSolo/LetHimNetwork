@@ -1,8 +1,9 @@
 # Art integration plan (proposal, 2026-11-27)
 
 Based on `main` after the 10-commit pull (H1 click-to-connect, H2 button CLI) and the art in `docs/art/`.
-Written from the code only. **Progress (2026-11-28):** stages 0, 1 and 3 are done locally on `art-integration`
-(see `docs/ESTADO.md`); issues 1–5 and 7 are resolved, as described in `docs/specs/10_JAULA_ARTE_ETAPA3.md`.
+Written from the code only. **Progress (2026-11-28):** stages 0–3 are done locally on `art-integration`
+(see `docs/ESTADO.md`); issues 1–5 and 7 are resolved. Details: `docs/specs/10_JAULA_ARTE_ETAPA3.md` and
+`docs/specs/11_PANTALLAS_ARTE_ETAPA2.md`.
 The table below describes the code before that work.
 
 ## What exists

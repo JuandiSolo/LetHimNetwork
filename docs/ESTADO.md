@@ -184,3 +184,10 @@
 - Navegador, `npm run preview` (:4173): recorrido por la interfaz X/Y→topología→quiz→herramientas→jaula; `switch_24.png` 200; sin errores de consola.
 - Limitaciones: rueda del ratón no probada (sí botones y flecha ↓); Chrome de escritorio del equipo y URL publicada sin probar; vista de PC sin arte; sprites en borrador; pendiente revisión de Gabriel.
 - Observado, no cambiado: la pregunta del quiz sobre la métrica máxima de RIPv1 marca 16 como correcta; las specs indican 15 como máximo alcanzable.
+
+## 2026-11-28 — Integración de arte, etapa 2: pantallas (rama `art-integration`)
+- Cambios: inicio, topología, miniquiz e inventario con fondos, marcos, figuras y fuente de píxel en títulos y botones. Detalle: `docs/specs/11_PANTALLAS_ARTE_ETAPA2.md`.
+- Pruebas: `npm test` 55/55; `npm run build` correcto.
+- Navegador, dev, 1440×820 y 800×600: formulario por teclado, fallo y reintento del quiz con estados, inventario.
+- Navegador, `npm run preview`, 800×600: error de X/Y, envío con Enter, paso al quiz y selección de respuesta por teclado, recorrido hasta la jaula; sin recursos 4xx ni errores de consola.
+- Limitaciones: Chrome de escritorio del equipo y URL publicada sin probar; fondos con escala no entera; la fuente requiere conexión; permisos de arte pendientes.

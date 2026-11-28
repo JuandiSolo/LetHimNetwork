@@ -7,6 +7,7 @@ import { useState, FormEvent } from 'react';
 import { useGameStore, dispatch } from '@app/store';
 import { deriveAddresses } from '@core/addressing';
 import type { ValidationError } from '@core/types';
+import { Character } from './ScreenArt';
 
 export function XYForm(): React.ReactElement | null {
   const [section, setSection] = useState('');
@@ -77,13 +78,19 @@ export function XYForm(): React.ReactElement | null {
 
   if (phase !== 'HOME') return null;
 
+  // Mark the fields only once both are filled; typing the first one is not an error yet
+  const invalid = errors.length > 0 && section !== '' && group !== '';
+
   return (
-    <div className="xy-form-container">
-      <div className="xy-form-card">
-        <h1>Let Him Network</h1>
+    <div className="screen screen-home">
+      <div className="stage">
+      <Character asset="characters/menu_cook" />
+      <div className="pixel-frame xy-form-card">
+        <h1 className="title-tag">Let Him Network</h1>
         <p className="subtitle">Topología 1 · IPv4 · RIPv1</p>
 
         <form onSubmit={handleSubmit} className="xy-form">
+          <div className="xy-fields">
           <div className="form-group">
             <label htmlFor="section">Sección (X)</label>
             <input
@@ -94,6 +101,7 @@ export function XYForm(): React.ReactElement | null {
               value={section}
               onChange={e => { const v = e.target.value; setSection(v); handleInputChange(v, group); }}
               placeholder="1-9"
+              aria-invalid={invalid}
               required
             />
           </div>
@@ -108,8 +116,10 @@ export function XYForm(): React.ReactElement | null {
               value={group}
               onChange={e => { const v = e.target.value; setGroup(v); handleInputChange(section, v); }}
               placeholder="1-18"
+              aria-invalid={invalid}
               required
             />
+          </div>
           </div>
 
           {errors.length > 0 && (
@@ -146,6 +156,7 @@ export function XYForm(): React.ReactElement | null {
         <p className="note">
           X/Y quedan fijos durante el laboratorio. Para cambiarlos, inicie uno nuevo.
         </p>
+      </div>
       </div>
     </div>
   );
