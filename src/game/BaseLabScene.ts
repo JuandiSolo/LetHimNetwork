@@ -17,6 +17,8 @@ import {
 } from '@core/cables';
 import type { Cable, CableType, PortId, PatchFace } from '@core/types';
 import { addSprite, preloadAssets } from './assets';
+import { CABLE_ART, CABLE_COLORS } from './cableColors';
+import { lightSpot } from './cableLight';
 import { assetUrl, type AssetKey } from '../assets';
 
 // Phaser 4 type aliases - using any to avoid namespace issues
@@ -47,6 +49,8 @@ const BLUE_LIGHT = 0x8ccff0;
 const YELLOW = 0xffd964;
 export const TEXT_DARK = '#3b2433';
 export const TEXT_LIGHT = '#fff8e7';
+const toNumber = (colour: string) => parseInt(colour.replace('#', ''), 16);
+
 const CABLE_NAMES: Record<CableType, string> = {
   straight: 'directo',
   crossover: 'cruzado',
@@ -212,7 +216,7 @@ export abstract class BaseLabScene extends Phaser.Scene {
       const ends = this.cableEnds(cable);
       if (!ends) continue;
       const [start, end] = ends;
-      const color = parseInt(cable.color.replace('#', ''), 16);
+      const color = toNumber(cable.color);
 
       const points = this.cablePoints(start, end);
       // Unseated cables are drawn dashed, with the link light off
@@ -224,9 +228,9 @@ export abstract class BaseLabScene extends Phaser.Scene {
         g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
       }
 
-      const mid = this.cableMidpoint(start, end);
+      const spot = this.cableLightSpot(start, end);
       const key = cable.seated ? 'hardware/light_on' : 'hardware/light_off';
-      const light = addSprite(this, key, mid.x, mid.y, LED_SCALE);
+      const light = addSprite(this, key, spot.x, spot.y, LED_SCALE);
       if (light) this.portTexts.set(`light-${cable.id}`, light.setDepth(8));
     }
   }
@@ -244,15 +248,14 @@ export abstract class BaseLabScene extends Phaser.Scene {
       const top = port.y - JACK_SIZE / 2;
 
       if (status.here) {
-        const sprites = port.sprites ?? JACK_SPRITES;
-        const plug = addSprite(this, sprites.occupied, port.x, port.y);
+        const plug = addSprite(this, this.plugSprite(port, status.here.cableId), port.x, port.y);
         if (plug) this.portTexts.set(`plug-${key}`, plug.setDepth(6));
       }
       if (status.opposite) {
         // Same jack is cabled on the other side (desk or cage)
         g.fillStyle(PLUM, 1);
         g.fillRect(left + 2, top + 12, 8, 4);
-        g.fillStyle(BLUE_LIGHT, 1);
+        g.fillStyle(this.cableColor(status.opposite.cableId), 1);
         g.fillRect(left + 3, top + 13, 6, 2);
       }
       if (origin && this.isCompatibleTarget(origin, port)) {
@@ -280,10 +283,23 @@ export abstract class BaseLabScene extends Phaser.Scene {
     if (!this.connectionMode) return;
     const cursor = this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
     const points = this.cablePoints(this.connectionMode.start, cursor);
-    g.lineStyle(1, BLUE_LIGHT, 1);
+    g.lineStyle(1, toNumber(CABLE_COLORS[this.state.selectedCable]), 1);
     for (let i = 0; i < points.length - 1; i += 2) {
       g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
     }
+  }
+
+  private cableColor(cableId: string) {
+    const cable = this.state.cables.find(c => c.id === cableId);
+    return cable ? toNumber(cable.color) : BLUE_LIGHT;
+  }
+
+  /** The port's plug in the colour of its cable, or its plain plug if there is none. */
+  private plugSprite(port: PortInfo, cableId: string): AssetKey {
+    const base = (port.sprites ?? JACK_SPRITES).occupied;
+    const cable = this.state.cables.find(c => c.id === cableId);
+    const typed = cable ? `${base}_${CABLE_ART[cable.type]}` : base;
+    return this.textures.exists(typed) ? (typed as AssetKey) : base;
   }
 
   /** Both ends of a cable drawn in this view, or null. */
@@ -373,7 +389,7 @@ export abstract class BaseLabScene extends Phaser.Scene {
         type: this.state.selectedCable,
         endA: this.portInfoToPortId(this.connectionMode.start),
         endB: portId,
-        color: this.getCableColor(this.state.selectedCable),
+        color: CABLE_COLORS[this.state.selectedCable],
         seated: Math.random() > 0.02, // 2% failure rate (TODO: resolve with spec §10)
       };
       dispatch.addCable(cable);
@@ -433,19 +449,9 @@ export abstract class BaseLabScene extends Phaser.Scene {
     return deviceId;
   }
 
-  protected getCableColor(type: CableType): string {
-    switch (type) {
-      case 'straight': return '#00d9a5';
-      case 'crossover': return '#ffaa00';
-      case 'usbEthernet': return '#00ffff';
-      default: return '#ffffff';
-    }
-  }
-
   /** Where the link light sits, and where right-click removes the cable. */
-  private cableMidpoint(a: { x: number; y: number }, b: { x: number; y: number }) {
-    const c = this.sagPoint(a, b);
-    return { x: (a.x + 2 * c.x + b.x) / 4, y: (a.y + 2 * c.y + b.y) / 4 };
+  private cableLightSpot(a: { x: number; y: number }, b: { x: number; y: number }) {
+    return lightSpot(this.cablePoints(a, b), [...this.ports.values()]);
   }
 
   protected findCableAt(screenX: number, screenY: number): Cable | null {
@@ -461,8 +467,8 @@ export abstract class BaseLabScene extends Phaser.Scene {
     for (const cable of cables) {
       const ends = this.cableEnds(cable);
       if (!ends) continue;
-      const mid = this.cableMidpoint(...ends);
-      if (Math.hypot(worldX - mid.x, worldY - mid.y) < CABLE_HIT_RADIUS) return cable;
+      const spot = this.cableLightSpot(...ends);
+      if (Math.hypot(worldX - spot.x, worldY - spot.y) < CABLE_HIT_RADIUS) return cable;
     }
     return null;
   }

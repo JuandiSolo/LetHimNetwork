@@ -41,10 +41,10 @@
 | Destino compatible con el cable elegido | Recuadro verde claro |
 | Toma cableada en la jaula | Sprite `jack_occupied` |
 | Misma toma cableada del lado PC | Barra azul bajo la toma; detalle al pasar el cursor |
-| Cable asentado | Línea continua y luz `light_on` en el centro del cable |
+| Cable asentado | Línea continua y luz `light_on` en el centro del cable, o en el hueco libre más cercano si el centro tapa una toma, un enchufe o una etiqueta (`src/game/cableLight.ts`). El clic derecho sobre la luz sigue retirando el cable |
 | Cable sin asentar | Línea discontinua y luz `light_off` |
 
-La insignia con la inicial del tipo de cable (S/C/U) se quitó de la jaula; el tipo se lee al pasar el cursor. El color por tipo se mantiene igual que antes.
+La insignia con la inicial del tipo de cable (S/C/U) se quitó de la jaula; el tipo se lee al pasar el cursor. Los colores por tipo son desde el 28 nov 2026 los del arte: directo rojo, cruzado azul, consola celeste (decisión CABLE-COLOR).
 
 ## 5. Correcciones en el código compartido (`BaseLabScene`)
 
@@ -63,7 +63,7 @@ Otros: la línea discontinua de un cable sin asentar ahora se dibuja por segment
 
 - Reglas de cableado, inventario, 2 % de no asiento y detección de consola: sin cambios.
 - Vista de PC: resuelta en la etapa 4 (`12_VISTA_PC_ARTE_ETAPA4.md`).
-- Enchufes por color de cable e inspector 568A/568B (etapa 5): requieren decidir el color de los cables con Gabriel.
+- Enchufes por color de cable: hechos (`jack_occupied_*`, `pc_nic_occupied_*`). El inspector 568A/568B (etapa 5) y la aprobación de Gabriel siguen pendientes.
 - Los sprites son borradores; se retocan en `docs/art/hardware/final/` y se aplican con `npm run assets`. Si se mueve una toma, actualizar `ports.json`.
 - Permiso del dueño para arte basado en fotos del laboratorio: pendiente.
 

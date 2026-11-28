@@ -28,6 +28,7 @@ KEY = {
     "L": "b8b4bc",   # light metal
     "D": "7e7886",   # metal shadow
     "d": "4f4a5c",   # dark metal
+    "P": "ffb3b8",   # pink (red highlight)
     "r": "f26b5b",   # red light
     "R": "c93f45",   # red mid
     "m": "8a2a3f",   # red dark
@@ -89,6 +90,18 @@ JACK_OCCUPIED = [
     ".oooBbbnooo.",
     "...oBbbno...",
 ]
+
+# Plug boot per cable type, after the cable art: red straight, blue crossover,
+# light blue console adapter. Maps the three boot shades of JACK_OCCUPIED.
+PLUG_SHADES = {"straight": "PrR", "crossover": "Bbn", "usb": "WBb"}
+
+
+def occupied_variants():
+    return {
+        kind: sprite([row.translate(str.maketrans("Bbn", shades)) for row in JACK_OCCUPIED])
+        for kind, shades in PLUG_SHADES.items()
+    }
+
 
 LIGHT_OFF = [
     ".oo.",
@@ -217,6 +230,8 @@ def main():
     for state, img in jacks.items():
         assert img.size == (PORT_SIZE, PORT_SIZE)
         save(f"jack_{state}", img)
+    for kind, img in occupied_variants().items():
+        save(f"jack_occupied_{kind}", img)
     assert off.size == on.size == (4, 4)
     save("light_off", off)
     save("light_on", on)

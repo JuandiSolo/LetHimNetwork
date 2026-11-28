@@ -54,7 +54,7 @@ USB_SELECTED = [
     "............",
 ]
 
-# Occupied: cream console-adapter plug with its cord leaving downward.
+# Occupied: cream console-adapter plug with its light blue cord leaving downward.
 USB_OCCUPIED = [
     "............",
     "............",
@@ -64,10 +64,10 @@ USB_OCCUPIED = [
     "oWWWWWWWWWwo",
     "oWWWWWWWWWwo",
     "oWwwwwwwwwwo",
-    "oooWWWWwoooo",
-    "ooooWWwooooo",
-    "...oWWwo....",
-    "...oWWwo....",
+    "oooBBBBboooo",
+    "ooooBBbooooo",
+    "...oBBbo....",
+    "...oBBbo....",
 ]
 
 
@@ -289,6 +289,8 @@ def main():
         for state, img in states.items():
             assert img.size == (PORT_SIZE, PORT_SIZE), (kind, state)
             hw.save(f"pc_{kind}_{state}", img)
+    for cable, img in hw.occupied_variants().items():
+        hw.save(f"pc_nic_occupied_{cable}", img)
     desk, desk_ports = desk_patch_panel()
     strip, strip_ports = pc_port_strip(sprites)
     for name, img in {

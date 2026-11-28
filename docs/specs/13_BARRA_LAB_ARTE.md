@@ -28,4 +28,4 @@ Solo apariencia. No cambian acciones, atajos (`1`/`2`/`3`, `Z`, flechas, `Esc`) 
 
 ## 3. Pendiente
 
-Terminales y diálogos (etapa 6); favicon y cursores (etapa 7); colores de cable (decisión abierta).
+Terminales y diálogos (etapa 6); favicon y cursores (etapa 7); aprobación de Gabriel de los colores de cable.

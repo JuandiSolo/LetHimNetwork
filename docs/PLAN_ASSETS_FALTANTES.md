@@ -113,5 +113,5 @@ Rules for B and C:
 
 ## 7. Open decisions
 
-Cable colours (cable icons, stage 5) · score presentation (stars or only the number) ·
+~~Cable colours~~ (red, blue, light blue, 2026-11-28; pending Gabriel) · score presentation (stars or only the number) ·
 whether the PC gets a desktop view before the terminal.

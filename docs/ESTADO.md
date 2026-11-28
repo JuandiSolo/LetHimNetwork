@@ -223,3 +223,15 @@
 - Observado sin cambiar: salida del router sin registrar; `show…` y `network` sin submenú ni lista; confirmación y PuTTY inalcanzables; claves duplicadas en destinos de ping.
 - Limitaciones: PuTTY sin ver; `npm run preview`, Chrome de escritorio del equipo y URL publicada sin probar.
 
+## 2026-11-28 — Colores de cable según el arte (rama `art-integration`)
+- Cambios: directo rojo, cruzado azul, consola USB celeste, en cables, enchufes, línea guía, marca del otro lado, iconos e inventario.
+- Pruebas: generadores de arte y `npm run assets` (116 imágenes); `npx vitest run tests/`; `npm run build` correcto.
+- Navegador, dev, 1280×800: directo en jaula y en PC-1, USB en PC-1, dos cruzados entre routers, línea guía cruzada; sin errores de consola.
+- Limitaciones: el enchufe rojo contrasta poco con la toma roja; inventario no revisado en pantalla; `npm run preview`, Chrome del equipo y URL publicada sin probar. Sin commit.
+
+## 2026-11-28 — Luz de enlace sin tapar puertos (rama `art-integration`)
+- Cambios: la luz se coloca en el centro del cable solo si no tapa una toma, un enchufe o su etiqueta; si no, en el hueco con más espacio.
+- Pruebas: `tests/cableLight.test.ts`; `npx vitest run tests/` 71/71; `npm run build` correcto.
+- Navegador, dev, 1280×800: dos cruzados entre routers; las luces quedan en los huecos entre equipos.
+- Limitaciones: retirada con clic derecho sobre la nueva posición no repetida en navegador; la línea del cable sigue pasando sobre algunas etiquetas. Sin commit.
+

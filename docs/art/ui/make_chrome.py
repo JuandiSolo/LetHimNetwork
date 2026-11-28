@@ -17,8 +17,8 @@ from make_ui import (BLUE, BUTTER, BUTTER_D, CREAM, CREAM2, GREY, GREY2, GREY3, 
 
 NIGHT = "1f161d"  # darkest palette colour, behind terminal text
 
-# Current colour of each cable type in the lab (nearest palette colour).
-CABLES = {"straight": (MINT_M, MINT), "crossover": (BUTTER_D, BUTTER), "usb": (SKY, CREAM)}
+# Colour of each cable type in the lab (src/game/cableColors.ts): (cable, highlight).
+CABLES = {"straight": (TOMATO_L, PINK), "crossover": (BLUE, SKY), "usb": (SKY, CREAM)}
 
 
 # --------------------------------------------------------------- nine-slices

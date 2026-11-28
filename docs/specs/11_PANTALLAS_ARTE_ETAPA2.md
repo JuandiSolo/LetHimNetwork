@@ -38,7 +38,7 @@ La asignación de figuras a pantallas es una **propuesta**: no hay guion, nombre
 - Foco de teclado visible en botones y respuestas; los campos usan el marco de foco.
 - El marco de error aparece solo cuando X e Y están completos y no son válidos.
 - Correcto/incorrecto y bloqueado se distinguen por forma e icono además del color.
-- El inventario muestra el dibujo del cable y, debajo, una barra con **el color que tiene en el laboratorio** (verde, naranja, cian). Los dibujos usan rojo y azul: el color definitivo de directo/cruzado sigue pendiente de Gabriel.
+- El inventario muestra el dibujo del cable y, debajo, una barra con **el color que tiene en el laboratorio** (rojo, azul, celeste; los mismos de los dibujos, decisión CABLE-COLOR).
 
 ## 5. Observado y no cambiado
 

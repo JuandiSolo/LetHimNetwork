@@ -139,6 +139,24 @@ export const ASSETS = {
     "h": 12,
     "source": "docs/art/hardware/out/jack_occupied.png"
   },
+  "hardware/jack_occupied_crossover": {
+    "file": "assets/hardware/jack_occupied_crossover.png",
+    "w": 12,
+    "h": 12,
+    "source": "docs/art/hardware/out/jack_occupied_crossover.png"
+  },
+  "hardware/jack_occupied_straight": {
+    "file": "assets/hardware/jack_occupied_straight.png",
+    "w": 12,
+    "h": 12,
+    "source": "docs/art/hardware/out/jack_occupied_straight.png"
+  },
+  "hardware/jack_occupied_usb": {
+    "file": "assets/hardware/jack_occupied_usb.png",
+    "w": 12,
+    "h": 12,
+    "source": "docs/art/hardware/out/jack_occupied_usb.png"
+  },
   "hardware/jack_selected": {
     "file": "assets/hardware/jack_selected.png",
     "w": 12,
@@ -186,6 +204,24 @@ export const ASSETS = {
     "w": 12,
     "h": 12,
     "source": "docs/art/hardware/out/pc_nic_occupied.png"
+  },
+  "hardware/pc_nic_occupied_crossover": {
+    "file": "assets/hardware/pc_nic_occupied_crossover.png",
+    "w": 12,
+    "h": 12,
+    "source": "docs/art/hardware/out/pc_nic_occupied_crossover.png"
+  },
+  "hardware/pc_nic_occupied_straight": {
+    "file": "assets/hardware/pc_nic_occupied_straight.png",
+    "w": 12,
+    "h": 12,
+    "source": "docs/art/hardware/out/pc_nic_occupied_straight.png"
+  },
+  "hardware/pc_nic_occupied_usb": {
+    "file": "assets/hardware/pc_nic_occupied_usb.png",
+    "w": 12,
+    "h": 12,
+    "source": "docs/art/hardware/out/pc_nic_occupied_usb.png"
   },
   "hardware/pc_nic_selected": {
     "file": "assets/hardware/pc_nic_selected.png",
