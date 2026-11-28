@@ -6,7 +6,7 @@
  *   docs/art/hardware/final/, docs/art/ui/final/, docs/art/final/
  * Generated output (do not edit by hand): public/assets/, src/assets/manifest.generated.ts
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,6 +55,9 @@ function pngSize(path) {
   if (header.toString('ascii', 12, 16) !== 'IHDR') throw new Error(`Not a PNG: ${path}`);
   return { w: header.readUInt32BE(16), h: header.readUInt32BE(20) };
 }
+
+// public/assets is fully generated: clear it so removed art does not linger.
+rmSync(outDir, { recursive: true, force: true });
 
 const assets = {};
 

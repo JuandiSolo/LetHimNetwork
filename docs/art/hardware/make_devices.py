@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hardware batch 2: router 2900, router 2800 and the switch.
 
-Run:  python3 docs/art/hardware/make_devices.py [--switch-ports 48]
+Run:  python3 docs/art/hardware/make_devices.py [--switch-ports 24]
 Writes only its own files into ./out/ and merges its ports into out/ports.json.
 It never writes batch 1 PNGs and never touches ./final/.
 """
@@ -199,7 +199,7 @@ def switch_port_count(text):
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("--switch-ports", type=switch_port_count, default=48)
+    args.add_argument("--switch-ports", type=switch_port_count, default=24)
     count = args.parse_args().switch_ports
     (OUT / "preview").mkdir(parents=True, exist_ok=True)
     jack = sprite(hw.JACK_EMPTY)

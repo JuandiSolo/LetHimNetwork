@@ -29,7 +29,15 @@ export interface PortInfo {
   portType: 'ethernet' | 'usb' | 'console' | 'patch';
   x: number;
   y: number;
+  hit?: number;          // Side of the square click area, centred on the port
 }
+
+const DEFAULT_HIT = 32;
+const CABLE_NAMES: Record<CableType, string> = {
+  straight: 'directo',
+  crossover: 'cruzado',
+  usbEthernet: 'USB-Eth',
+};
 
 export abstract class BaseLabScene extends Phaser.Scene {
   constructor(key: string) {
@@ -41,11 +49,17 @@ export abstract class BaseLabScene extends Phaser.Scene {
   protected ports = new Map<string, PortInfo>();    // key: 'PP-1:A2:RACK' -> PortInfo
   protected connectionMode: { start: PortInfo } | null = null;
   private unsub?: () => void;
-  private cableGraphics?: any;        // Reusable graphics for cables
-  private dragGraphics?: any;         // Reusable graphics for preview line (dashed during connectionMode)
-  private portGraphics?: any;         // Reusable graphics for port indicators
-  private portTexts = new Map<string, any>(); // Port labels + status texts
+  protected cableGraphics?: any;        // Reusable graphics for cables
+  protected dragGraphics?: any;         // Reusable graphics for preview line (dashed during connectionMode)
+  protected portGraphics?: any;         // Reusable graphics for port indicators
+  protected portTexts = new Map<string, any>(); // Port labels + status texts
   protected staticLayoutBuilt = false;
+  private hud?: HTMLDivElement;       // DOM overlay: unaffected by camera zoom
+  private hudHint?: HTMLDivElement;
+  private hudMessage?: HTMLDivElement;
+  private hudInfo?: HTMLDivElement;
+  private hudButtons?: HTMLDivElement;
+  private messageTimer?: number;
 
   protected get state() { return gameStore.getState(); }
 
@@ -58,12 +72,18 @@ export abstract class BaseLabScene extends Phaser.Scene {
 
   create() {
     this.unsub = gameStore.subscribe(() => { this.dirtyDynamic = true; });
-    this.scale.on('resize', () => { this.dirty = true; this.dirtyDynamic = true; });
-    this.events.once('shutdown', () => {
+    const onResize = () => { this.dirty = true; };
+    this.scale.on('resize', onResize);
+    const teardown = () => {
       this.unsub?.();
-      this.scale.off('resize');
-      this.cleanupInput();
-    });
+      this.scale.off('resize', onResize); // Only our listener, not other scenes'
+      this.destroyHud();
+      this.events.off('shutdown', teardown);
+      this.events.off('destroy', teardown);
+    };
+    this.events.on('shutdown', teardown);
+    this.events.on('destroy', teardown);
+    this.createHud();
     this.setupInput();
 
     // Create reusable graphics objects ONCE
@@ -75,6 +95,9 @@ export abstract class BaseLabScene extends Phaser.Scene {
     this.portGraphics.setDepth(1); // Above device boxes
 
     // Build static layout once
+    this.ports.clear();
+    this.portTexts.clear();
+    this.dirty = false;
     this.buildStaticLayout();
     this.staticLayoutBuilt = true;
 
@@ -100,9 +123,12 @@ export abstract class BaseLabScene extends Phaser.Scene {
       this.dirtyDynamic = true; // Also render dynamic state after rebuild
     }
 
-    if (!this.dirtyDynamic && !this.connectionMode) return;
-    this.dirtyDynamic = false;
-    this.renderDynamicState();
+    if (this.dirtyDynamic) {
+      this.dirtyDynamic = false;
+      this.renderDynamicState();
+    } else if (this.connectionMode) {
+      this.drawConnectionPreview(); // Only the preview line follows the cursor
+    }
   }
 
   // ---- Static Layout (built once) ----
@@ -112,9 +138,12 @@ export abstract class BaseLabScene extends Phaser.Scene {
     this.ports.set(key, p);
 
     // Interactive zone for click
-    const zone = this.add.zone(p.x - 16, p.y - 16, 32, 32);
+    const size = p.hit ?? DEFAULT_HIT;
+    const zone = this.add.zone(p.x, p.y, size, size); // Zones are centred on x, y
     zone.setData('port', p);
     zone.setInteractive({ useHandCursor: true });
+    zone.on('pointerover', () => this.showInfo(this.describePort(p)));
+    zone.on('pointerout', () => this.showInfo(''));
     zone.on('pointerdown', (pointer: PhaserPointer) => {
       if (pointer.leftButtonDown()) this.onPortClick(p, pointer);
     });
@@ -163,6 +192,7 @@ export abstract class BaseLabScene extends Phaser.Scene {
     this.portTexts.forEach(t => t.destroy());
     this.portTexts.clear();
 
+    this.showHint('');
     this.drawCables();
     this.drawPorts();
     this.drawConnectionPreview();
@@ -297,14 +327,7 @@ export abstract class BaseLabScene extends Phaser.Scene {
       pg.lineStyle(3, 0x00ffff, 1);
       pg.strokeCircle(start.x, start.y, 16);
 
-      const hint = this.add.text(this.scale.width / 2, 40, 'Selecciona el segundo extremo', {
-        fontFamily: 'monospace',
-        fontSize: '14px',
-        color: '#00ffff',
-        backgroundColor: '#1a1a2eCC',
-        padding: { x: 16, y: 8 },
-      }).setOrigin(0.5).setDepth(1000);
-      this.portTexts.set('connection-hint', hint);
+      this.showHint('Selecciona el segundo extremo · Esc cancela');
     }
   }
 
@@ -324,7 +347,8 @@ export abstract class BaseLabScene extends Phaser.Scene {
   // ---- Input Handling: Click-to-Connect ----
 
   private setupInput() {
-    // Single pointerdown handler for ports (zones handle their own)
+    // Phaser removes these listeners itself when the scene shuts down
+    this.input.mouse?.disableContextMenu();
     // ESC to cancel connection mode
     this.input.keyboard?.on('keydown-ESC', () => this.cancelConnectionMode());
 
@@ -339,25 +363,20 @@ export abstract class BaseLabScene extends Phaser.Scene {
       }
     }, this);
 
-    // Right-click on cable to remove (global, checks cable graphics)
+    // Right-click on a cable's light or on a cabled port removes that cable
     this.input.on('pointerdown', (pointer: PhaserPointer) => {
-      if (pointer.rightButtonDown()) {
-        const cable = this.findCableAt(pointer.x, pointer.y);
-        if (cable) {
-          dispatch.removeCable(cable.id);
-          this.showMessage(`Cable removed: ${cable.id}`);
-          this.cancelConnectionMode(); // Ensure connection mode is cleared
-        }
+      if (!pointer.rightButtonDown()) return;
+      const port = this.getPortAtPosition(pointer.x, pointer.y);
+      const here = port
+        ? getJackStatus(this.state.cables, this.portInfoToPortId(port), this.getCurrentView()).here
+        : null;
+      const cableId = here?.cableId ?? this.findCableAt(pointer.x, pointer.y)?.id;
+      if (cableId) {
+        this.cancelConnectionMode(); // Ensure connection mode is cleared
+        dispatch.removeCable(cableId);
+        this.showMessage('Cable retirado: vuelve al inventario');
       }
     }, this);
-  }
-
-  private cleanupInput() {
-    this.input.off('pointerdown');
-    this.input.off('pointermove');
-    this.input.keyboard?.off('keydown-ESC');
-    // Remove contextmenu listener if added by subclass
-    this.game.canvas.removeEventListener('contextmenu', () => {});
   }
 
   protected onPortClick(port: PortInfo, _pointer: PhaserPointer) {
@@ -480,6 +499,15 @@ export abstract class BaseLabScene extends Phaser.Scene {
     g.strokePath();
   }
 
+  /** Point where the link light is drawn and right-click removes the cable. */
+  protected cableMidpoint(a: { x: number; y: number }, b: { x: number; y: number }) {
+    return { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 40 };
+  }
+
+  protected cableHitRadius() {
+    return 15;
+  }
+
   protected findCableAt(screenX: number, screenY: number): Cable | null {
     if (!this.cameras?.main) return null;
     const cables = this.state.cables;
@@ -502,10 +530,8 @@ export abstract class BaseLabScene extends Phaser.Scene {
       const end = this.ports.get(endKey);
       if (!start || !end) continue;
 
-      const cx = (start.x + end.x) / 2;
-      const cy = Math.min(start.y, end.y) - 40;
-      const dist = Math.hypot(worldX - cx, worldY - cy);
-      if (dist < 15) return cable;
+      const mid = this.cableMidpoint(start, end);
+      if (Math.hypot(worldX - mid.x, worldY - mid.y) < this.cableHitRadius()) return cable;
     }
     return null;
   }
@@ -519,22 +545,81 @@ export abstract class BaseLabScene extends Phaser.Scene {
     const worldY = worldPoint.y;
 
     for (const port of this.ports.values()) {
-      const dist = Math.hypot(worldX - port.x, worldY - port.y);
-      if (dist < 16) return port;
+      const half = (port.hit ?? DEFAULT_HIT) / 2;
+      if (Math.abs(worldX - port.x) <= half && Math.abs(worldY - port.y) <= half) return port;
     }
     return null;
   }
 
-  protected showMessage(msg: string) {
-    const txt = this.add.text(this.scale.width / 2, 60, msg, {
-      fontFamily: 'monospace',
-      fontSize: '14px',
-      color: '#ff4444',
-      backgroundColor: '#1a1a2eCC',
-      padding: { x: 16, y: 8 },
-    }).setOrigin(0.5).setDepth(1000);
+  // ---- HUD (DOM overlay over the canvas) ----
 
-    this.time.delayedCall(2000, () => txt.destroy());
+  private createHud() {
+    const parent = this.game.canvas.parentElement;
+    if (!parent) return;
+    const make = (className: string, into: HTMLElement) => {
+      const el = document.createElement('div');
+      el.className = className;
+      into.appendChild(el);
+      return el;
+    };
+    this.hud = make('lab-hud', parent);
+    this.hudHint = make('lab-hud-hint', this.hud);
+    this.hudMessage = make('lab-hud-message', this.hud);
+    this.hudMessage.setAttribute('role', 'status');
+    this.hudInfo = make('lab-hud-info', this.hud);
+    this.hudButtons = make('lab-hud-buttons', this.hud);
+  }
+
+  private destroyHud() {
+    window.clearTimeout(this.messageTimer);
+    this.hud?.remove();
+    this.hud = undefined;
+  }
+
+  protected addHudButton(label: string, title: string, onClick: () => void) {
+    if (!this.hudButtons) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    button.addEventListener('click', () => { onClick(); button.blur(); });
+    this.hudButtons.appendChild(button);
+  }
+
+  protected showHint(msg: string) {
+    if (this.hudHint) this.hudHint.textContent = msg;
+  }
+
+  protected showInfo(msg: string) {
+    if (this.hudInfo) this.hudInfo.textContent = msg;
+  }
+
+  protected showMessage(msg: string) {
+    if (!this.hudMessage) return;
+    this.hudMessage.textContent = msg;
+    window.clearTimeout(this.messageTimer);
+    this.messageTimer = window.setTimeout(() => {
+      if (this.hudMessage) this.hudMessage.textContent = '';
+    }, 2000);
+  }
+
+  /** Text shown while the pointer is over a port. */
+  protected describePort(p: PortInfo): string {
+    const view = this.getCurrentView();
+    const status = getJackStatus(this.state.cables, this.portInfoToPortId(p), view);
+    const name = (id: PortId) => `${id.deviceId.logicalRole} ${id.portName}`;
+    const parts = [`${p.deviceId} ${p.portName}`];
+    if (status.here) {
+      const seated = status.here.seated ? '' : ' (sin asentar)';
+      const type = this.state.cables.find(c => c.id === status.here!.cableId)?.type;
+      const cable = type ? `cable ${CABLE_NAMES[type]} ` : '';
+      parts.push(`${cable}hacia ${name(status.here.otherEnd)}${seated} · clic derecho lo retira`);
+    }
+    if (status.opposite) {
+      parts.push(`${view === 'cage' ? 'lado PC' : 'lado jaula'}: ${name(status.opposite.otherEnd)}`);
+    }
+    return parts.join(' · ');
   }
 
   /** Exposed for console debugging: prints render performance stats */

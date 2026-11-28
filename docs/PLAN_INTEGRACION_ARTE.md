@@ -1,7 +1,9 @@
 # Art integration plan (proposal, 2026-11-27)
 
 Based on `main` after the 10-commit pull (H1 click-to-connect, H2 button CLI) and the art in `docs/art/`.
-Read from code only: dependencies are not installed here, so tests, build and the running game are **unverified**.
+Written from the code only. **Progress (2026-11-28):** stages 0, 1 and 3 are done locally on `art-integration`
+(see `docs/ESTADO.md`); issues 1–5 and 7 are resolved, as described in `docs/specs/10_JAULA_ARTE_ETAPA3.md`.
+The table below describes the code before that work.
 
 ## What exists
 
@@ -53,5 +55,5 @@ Art integration should not change `src/core`, except where issue 4 or 6 is appro
 
 ## Open decisions
 
-Switch size · Router 7 series · straight/crossover colours · game title · cable colouring (issue 6) ·
+~~Switch size~~ (24, 2026-11-28) · Router 7 series · straight/crossover colours · game title · cable colouring (issue 6) ·
 owner permission for art based on lab photos.

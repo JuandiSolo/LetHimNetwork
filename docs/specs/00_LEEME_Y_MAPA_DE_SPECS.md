@@ -22,6 +22,7 @@
 | `03_FLUJOS_Y_ESTADOS.md` | Vista, escena, persistencia, inventario, consola y reintento | Antes de H4/H5/H6 | Casos de transición y borde con entrada y salida observables |
 | `04_ASSETS_Y_PRUEBAS_DE_INTEGRACION.md` | Manifiesto de arte, zonas, puerto, escalas, entrega y QA | Contrato inicial antes de encargar arte; final con fotos | Un placeholder puede sustituirse sin cambiar lógica |
 | `05_TOPOLOGIA_FISICA_Y_ASSETS_FASE1.md` | Decisiones físicas confirmadas, fotos observadas, dudas de asignación/parrillas/cable de consola y lista de assets | Antes de H1/H5 | Mock funcional con roles separados; mapa real pendiente |
+| `10_JAULA_ARTE_ETAPA3.md` | Switch de 24 puertos, disposición del rack con arte, controles y correcciones de código de la jaula | Revisión de la demo por Gabriel | Puertos, cables y consola funcionan igual con los sprites |
 | `CLAUDE.md` del repo | Instrucciones de implementación, rutas y comandos reales | H0, tras decisiones del lote 1 | Un desarrollador nuevo sabe arrancar, probar y parar |
 | `docs/DECISIONES.md` del repo | Registro inmutable de aprobaciones y ADR de tecnología | Actualizar tras cada respuesta | Fecha, cita literal, alcance y archivos afectados |
 | `docs/ESTADO.md` del repo | Verificado por usuario, por logs, pendiente | Después de cada hito | Sin “hecho” basado solo en un test que salta la UI |

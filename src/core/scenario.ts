@@ -52,11 +52,14 @@ export const PHYSICAL_ROUTER_POOL = [
   { id: 'Router 12', series: '2800', ports: ['F0/0', 'F0/1', 'Console'] },
 ] as const;
 
+/** Every switch in the simulation shows 24 ports (decision SW-24, 2026-11-28). */
+export const SWITCH_PORT_COUNT = 24;
+
 export const PHYSICAL_SWITCH_POOL = [
-  { id: 'SW 1', ports: 48 },
-  { id: 'SW 2', ports: 48 },
-  { id: 'SW 3', ports: 24 },
-  { id: 'SW 4', ports: 24 },
+  { id: 'SW 1', ports: SWITCH_PORT_COUNT },
+  { id: 'SW 2', ports: SWITCH_PORT_COUNT },
+  { id: 'SW 3', ports: SWITCH_PORT_COUNT },
+  { id: 'SW 4', ports: SWITCH_PORT_COUNT },
 ] as const;
 
 export const PHYSICAL_PC_POOL = [

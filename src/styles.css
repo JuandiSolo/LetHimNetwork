@@ -1643,3 +1643,52 @@ h4 {
 .lab-canvas canvas {
   image-rendering: pixelated;
 }
+
+/* Lab canvas overlay: hints, port info and rack controls */
+.lab-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #fff8e7;
+}
+
+.lab-hud > div:not(.lab-hud-buttons) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 92%;
+  padding: 6px 12px;
+  background: #3b2433;
+  border: 2px solid #f2e3c9;
+  text-align: center;
+}
+
+.lab-hud > div:empty {
+  display: none;
+}
+
+.lab-hud-hint { top: 8px; }
+.lab-hud > .lab-hud-message { top: 52px; border-color: #f26b5b; }
+.lab-hud-info { bottom: 8px; }
+
+.lab-hud-buttons {
+  position: absolute;
+  right: 12px;
+  bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lab-hud-buttons button {
+  pointer-events: auto;
+  min-width: 56px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  color: #3b2433;
+  background: #f2e3c9;
+  border: 2px solid #3b2433;
+  cursor: pointer;
+}

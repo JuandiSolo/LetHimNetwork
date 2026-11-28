@@ -119,3 +119,8 @@ Dos COM diferentes para los PCs, estables en la partida y variables entre partid
 
 
 **Paneles Fase 1:** catálogo por datos `letters = [A,…,J]`, `jackNumbers = 1…24`. No generar un máximo de J en la lógica: permitir añadir K y posteriores al catálogo. No atribuir aún un puesto PC físico concreto a una letra sin mapa aportado por Gabriel.
+
+
+## 12. Actualización 28 nov 2026: switch de 24 puertos y jaula con arte
+
+Decisión del equipo (Ashlee, pendiente de Gabriel): todos los switches de la simulación muestran 24 puertos. Disposición, controles y correcciones en `10_JAULA_ARTE_ETAPA3.md`.

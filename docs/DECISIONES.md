@@ -19,5 +19,7 @@ Las decisiones de Gabriel están desarrolladas en `specs/01_DECISIONES_PARA_GABR
 | 2026-11-26 | CLI-PC | Terminal PC por botones: ipconfig, ping (lista destinos), clear, help. Ping real en H3. | ✅ equipo | `docs/specs/09_CLI_SIMULADO_H2.md` §7, `src/ui/PcTerminalView.tsx` |
 | 2026-11-26 | EVAL-MONITOR | Animación ping (ida/vuelta, detección fallo), checklist ✓/✗ por rol router, nota texto + sonido. H7. | ✅ equipo | `docs/specs/09_CLI_SIMULADO_H2.md` §8 |
 | 2026-11-26 | TERM-UI | Overlay React DOM (opción A): role="log", botones reales, Tab/Enter, sin WebGL. | ✅ final | `docs/specs/09_CLI_SIMULADO_H2.md` §2, `src/ui/RouterTerminal.tsx` |
+| 2026-11-28 | SW-24 | La jaula usa solo switches de 24 puertos (los cuatro del catálogo). | ✅ equipo (Ashlee; pendiente Gabriel) | `docs/specs/10_JAULA_ARTE_ETAPA3.md` §1, `src/core/scenario.ts`, `tests/cageLayout.test.ts` |
+| 2026-11-28 | ART-JAULA | Integrar los borradores actuales de arte; retoques manuales solo si hay problemas visuales. Correcciones de código permitidas si se documentan en specs. | ✅ equipo (Ashlee; pendiente Gabriel) | `docs/specs/10_JAULA_ARTE_ETAPA3.md`, `src/game/` |
 
 Añadir próximas decisiones con fecha y fuente humana. Nunca elevar una sugerencia de Claude a ✅ sin respuesta de Gabriel.

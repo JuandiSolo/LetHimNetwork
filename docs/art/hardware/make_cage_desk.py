@@ -316,7 +316,7 @@ def main():
 
     # rack mock-up: five items stacked inside the frame
     rack = Image.new("RGBA", (320, 180), c("o"))
-    for name, y in (("patch_panel_cage", 2), ("cable_organizer", 35), ("switch_48", 64),
+    for name, y in (("patch_panel_cage", 2), ("cable_organizer", 35), ("switch_24", 64),
                     ("router_2900", 105), ("router_2800", 152)):
         rack.alpha_composite(source(name), (8, y))
     rack.alpha_composite(source("rack_frame"), (0, 0))

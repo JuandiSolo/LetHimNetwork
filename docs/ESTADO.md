@@ -176,3 +176,11 @@
 - Nuevo: `npm run assets` copia 85 imágenes a `public/assets/` y genera `src/assets/manifest.generated.ts` (los PNG en carpetas `final/` tienen prioridad). Carga en Phaser (`src/game/assets.ts`) y primer sprite (`switch_mini`) en la jaula, provisional.
 - Resultado: `npm test` 47/47; `npm run build` correcto; en navegador, `switch_mini.png` responde 200 y se ve en dev (:5173) y en `npm run preview` (:4173).
 - Limitaciones: el resto del juego sigue con mocks; URL publicada de Pages no probada; en dev se saltó el quiz mediante el store; permisos de arte basado en fotos pendientes; `npm ci` reporta 6 vulnerabilidades sin revisar.
+
+## 2026-11-28 — Integración de arte, etapa 3: jaula (rama `art-integration`)
+- Cambios: switch de 24 puertos; rack con sprites; zoom entero y desplazamiento por posiciones; correcciones en `BaseLabScene`. Detalle: `docs/specs/10_JAULA_ARTE_ETAPA3.md`.
+- Pruebas: `npm test` 53/53; `npm run build` correcto.
+- Navegador, dev (:5173): conectar toma→switch; selección conservada al desplazar y cambiar zoom; consola USB + directo detecta R1 (COM5); cable sin asentar (forzado por el store) se ve discontinuo y apagado; retirar por la luz y por el puerto; routers 2800 y 2900; 1024×768 y 1440×820; la terminal cubre los controles; sin duplicarlos al alternar vistas.
+- Navegador, `npm run preview` (:4173): recorrido por la interfaz X/Y→topología→quiz→herramientas→jaula; `switch_24.png` 200; sin errores de consola.
+- Limitaciones: rueda del ratón no probada (sí botones y flecha ↓); Chrome de escritorio del equipo y URL publicada sin probar; vista de PC sin arte; sprites en borrador; pendiente revisión de Gabriel.
+- Observado, no cambiado: la pregunta del quiz sobre la métrica máxima de RIPv1 marca 16 como correcta; las specs indican 15 como máximo alcanzable.

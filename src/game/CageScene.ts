@@ -1,24 +1,42 @@
 /**
  * CageScene - Jaula/rack view for LAB phase.
- * Extends BaseLabScene for shared cable logic.
+ * Draws the rack with the pixel art sprites at a whole-number zoom.
+ * Cable rules and click-to-connect live in BaseLabScene.
  */
 
 import Phaser from 'phaser';
-import { BaseLabScene, PortInfo } from './BaseLabScene';
+import { BaseLabScene, type PortInfo } from './BaseLabScene';
 import { addSprite } from './assets';
-import { gameStore } from '@app/store';
-import { getRouterPortNames, panelLetterOf } from '@core/scenario';
-import type { PhysicalAssignment, Cable } from '@core/types';
+import {
+  buildCageLayout,
+  cageScrollStops,
+  cageZooms,
+  CAGE_JACK_SIZE,
+  CAGE_WIDTH,
+  type CageItem,
+  type CageLayout,
+} from './cageLayout';
+import { getJackStatus, portKey, viewOfPort } from '@core/cables';
+import type { Cable } from '@core/types';
 
-// Phaser 4 type aliases - using any to avoid namespace issues
-type PhaserCamera = any;
-type PhaserPointer = any;
+// Colours from docs/art/palette.hex
+const PLUM = 0x3b2433;
+const METAL = 0xb8b4bc;
+const DARK_METAL = 0x4f4a5c;
+const GREEN_LIGHT = 0xa8e0b8;
+const BLUE_LIGHT = 0x8ccff0;
+const YELLOW = 0xffd964;
+const TEXT_DARK = '#3b2433';
+const TEXT_LIGHT = '#fff8e7';
+
+const LED_SCALE = 2;
+const SCROLL_COOLDOWN_MS = 250;
 
 export class CageScene extends BaseLabScene {
-  private camera: PhaserCamera;
-  private isPanning = false;
-  private lastPointerX = 0;
-  private lastPointerY = 0;
+  private layout?: CageLayout;
+  private overview = false;
+  private stop = 0;
+  private lastScrollAt = 0;
 
   constructor() {
     super('CageScene');
@@ -27,216 +45,234 @@ export class CageScene extends BaseLabScene {
   create() {
     super.create();
 
-    // Camera setup for zoom/pan
-    this.camera = this.cameras.main;
-    this.camera.setBounds(0, 0, 1600, 1000);
-
-    // Zoom with wheel
-    this.input.on('wheel', (_pointer: PhaserPointer, _: unknown, _dx: number, dy: number) => {
-      const zoomFactor = dy > 0 ? 1.1 : 1 / 1.1;
-      this.camera.zoom = Phaser.Math.Clamp(this.camera.zoom * zoomFactor, 0.5, 2);
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => {
+      if (Math.abs(dy) < 4 || this.time.now - this.lastScrollAt < SCROLL_COOLDOWN_MS) return;
+      this.lastScrollAt = this.time.now;
+      this.scrollRack(Math.sign(dy));
     });
 
-    // Pan with right-click drag or middle mouse - ONLY if not clicking on a cable
-    this.input.on('pointerdown', (pointer: PhaserPointer) => {
-      if (pointer.rightButtonDown() || pointer.middleButtonDown()) {
-        // Check if clicking on a cable (base class method)
-        const cable = this.findCableAt(pointer.x, pointer.y);
-        if (cable) {
-          // Let base class handle cable deletion, don't start pan
-          return;
-        }
-        this.isPanning = true;
-        this.lastPointerX = pointer.x;
-        this.lastPointerY = pointer.y;
-        this.input.setDefaultCursor('grabbing');
-      }
-    });
+    const keys = this.input.keyboard;
+    keys?.on('keydown-UP', () => this.scrollRack(-1));
+    keys?.on('keydown-DOWN', () => this.scrollRack(1));
+    keys?.on('keydown-Z', () => this.setOverview(!this.overview));
+    keys?.on('keydown-PLUS', () => this.setOverview(false));
+    keys?.on('keydown-MINUS', () => this.setOverview(true));
 
-    this.input.on('pointerup', () => {
-      this.isPanning = false;
-      this.input.setDefaultCursor('default');
-    });
-
-    this.input.on('pointermove', (pointer: PhaserPointer) => {
-      if (this.isPanning && (pointer.rightButtonDown() || pointer.middleButtonDown())) {
-        const dx = (pointer.x - this.lastPointerX) / this.camera.zoom;
-        const dy = (pointer.y - this.lastPointerY) / this.camera.zoom;
-        this.camera.scrollX -= dx;
-        this.camera.scrollY -= dy;
-        this.lastPointerX = pointer.x;
-        this.lastPointerY = pointer.y;
-      }
-    });
-
-    // Keyboard shortcuts for camera
-    this.input.keyboard?.on('keydown-PLUS', () => { this.camera.zoom = Phaser.Math.Clamp(this.camera.zoom * 1.2, 0.5, 2); });
-    this.input.keyboard?.on('keydown-MINUS', () => { this.camera.zoom = Phaser.Math.Clamp(this.camera.zoom / 1.2, 0.5, 2); });
-    this.input.keyboard?.on('keydown-ZERO', () => { this.camera.zoom = 1; this.camera.scrollX = 0; this.camera.scrollY = 0; });
-    this.input.keyboard?.on('keydown-LEFT', () => { this.camera.scrollX -= 50 / this.camera.zoom; });
-    this.input.keyboard?.on('keydown-RIGHT', () => { this.camera.scrollX += 50 / this.camera.zoom; });
-    this.input.keyboard?.on('keydown-UP', () => { this.camera.scrollY -= 50 / this.camera.zoom; });
-    this.input.keyboard?.on('keydown-DOWN', () => { this.camera.scrollY += 50 / this.camera.zoom; });
-
-    // Context menu prevention for right-click pan
-    this.game.canvas.addEventListener('contextmenu', (e: Event) => e.preventDefault());
+    this.addHudButton('▲', 'Subir (flecha arriba)', () => this.scrollRack(-1));
+    this.addHudButton('▼', 'Bajar (flecha abajo)', () => this.scrollRack(1));
+    this.addHudButton('Zoom', 'Vista general / acercar (Z)', () => this.setOverview(!this.overview));
   }
 
   protected getCurrentView(): 'cage' | 'pc' {
     return 'cage';
   }
 
+  // ---- Camera ----
+
+  private scrollRack(direction: number) {
+    this.stop += direction;
+    this.placeCamera();
+  }
+
+  private setOverview(overview: boolean) {
+    if (overview === this.overview) return;
+    this.overview = overview;
+    this.dirty = true; // Text is re-rendered for the new zoom
+  }
+
+  private applyZoom() {
+    if (!this.layout) return;
+    const zooms = cageZooms(this.scale.width, this.scale.height, this.layout.height);
+    this.cameras.main.setZoom(this.overview ? zooms.overview : zooms.closeUp);
+    this.cameras.main.setRoundPixels(true);
+    this.placeCamera();
+  }
+
+  private placeCamera() {
+    if (!this.layout) return;
+    const camera = this.cameras.main;
+    const stops = cageScrollStops(this.scale.height / camera.zoom, this.layout.height);
+    this.stop = Phaser.Math.Clamp(this.stop, 0, stops.length - 1);
+    camera.centerOn(CAGE_WIDTH / 2, stops[this.stop]);
+  }
+
+  // ---- Static layout ----
+
   protected buildStaticLayout() {
     const pa = this.state.physicalAssignment;
     if (!pa) return;
 
-    this.renderCageBackground();
+    this.layout = buildCageLayout(pa);
+    this.applyZoom();
+    this.drawRackFrame(this.layout.height);
 
-    // Render Switch (center)
-    this.renderSwitch(pa.switchIds[0], 800, 450);
-
-    // Render Routers (right side, inside cage)
-    const routerPositions = [
-      { role: 'R1', x: 1100, y: 200 },
-      { role: 'R2', x: 1100, y: 450 },
-      { role: 'R3', x: 1100, y: 700 },
-    ];
-
-    routerPositions.forEach(({ role, x, y }) => {
-      const physicalId = pa.routerRoles[role as keyof typeof pa.routerRoles];
-      this.renderRouter(role, physicalId, x, y);
-    });
-
-    // Render Patch Panels (left side) - RACK face
-    this.renderPatchPanel('PP-1', pa.pcRoles['PC-1'], 300, 200);
-    this.renderPatchPanel('PP-2', pa.pcRoles['PC-2'], 300, 700);
-  }
-
-  private renderCageBackground() {
-    // Background grid - lowest depth
-    const graphics = this.add.graphics();
-    graphics.lineStyle(1, 0x333333, 0.3);
-    graphics.setDepth(-10);
-    for (let x = 0; x <= 1600; x += 50) {
-      graphics.moveTo(x, 0);
-      graphics.lineTo(x, 1000);
-    }
-    for (let y = 0; y <= 1000; y += 50) {
-      graphics.moveTo(0, y);
-      graphics.lineTo(1600, y);
-    }
-    graphics.strokePath();
-
-    // Cage outline
-    const cage = this.add.graphics();
-    cage.lineStyle(3, 0x666666, 1);
-    cage.setDepth(-5);
-    cage.strokeRect(100, 100, 1400, 800);
-
-    // Label
-    this.add.text(800, 50, 'JAULA DE RED - TOPOLOGÍA 1', {
-      fontSize: '24px',
-      color: '#ffffff',
-      fontFamily: 'monospace',
-    }).setOrigin(0.5).setDepth(-5);
-  }
-
-  private renderSwitch(physicalId: string, x: number, y: number) {
-    // First art sprite (pipeline check). Stage 3 replaces the mock boxes with full-size hardware.
-    addSprite(this, 'hardware/switch_mini', x, y - 55, 3);
-
-    this.addDeviceBox(x - 100, y - 30, 200, 60, 'SWITCH', 0x44aa44);
-    this.add.text(x, y - 10, 'SWITCH', { fontSize: '14px', color: '#fff', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-    this.add.text(x, y + 10, physicalId, { fontSize: '11px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-
-    // 24 visible ports
-    for (let i = 0; i < 24; i++) {
-      const px = x - 115 + i * 10;
-      this.addPort({
-        deviceId: 'SW',
-        portName: `Eth${i + 1}`,
-        portType: 'ethernet',
-        x: px,
-        y: y + 30,
-      });
-
-      // Port number label (every 5th)
-      if ((i + 1) % 5 === 0) {
-        this.add.text(px, y + 50, `${i + 1}`, { fontSize: '7px', color: '#666', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-      }
-    }
-  }
-
-  private renderRouter(role: string, physicalId: string, x: number, y: number) {
-    this.addDeviceBox(x - 80, y - 35, 160, 70, role, 0xaa4444);
-    this.add.text(x, y - 18, role, { fontSize: '16px', color: '#fff', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-    this.add.text(x, y + 5, physicalId, { fontSize: '11px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-
-    const portNames = getRouterPortNames(physicalId);
-
-    // WAN port (left)
-    this.addPort({
-      deviceId: role,
-      portName: portNames.wan,
-      portType: 'ethernet',
-      x: x - 80,
-      y: y - 10,
-    });
-    this.add.text(x - 80, y - 30, portNames.wan, { fontSize: '9px', color: '#888', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-
-    // LAN port (right)
-    this.addPort({
-      deviceId: role,
-      portName: portNames.lan,
-      portType: 'ethernet',
-      x: x + 80,
-      y: y - 10,
-    });
-    this.add.text(x + 80, y - 30, portNames.lan, { fontSize: '9px', color: '#888', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-
-    // Console port (bottom)
-    this.addPort({
-      deviceId: role,
-      portName: 'Console',
-      portType: 'console',
-      x: x,
-      y: y + 35,
-    });
-    this.add.text(x, y + 55, 'CON', { fontSize: '9px', color: '#888', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-  }
-
-  private renderPatchPanel(role: string, physicalId: string, x: number, y: number) {
-    const letter = panelLetterOf(role === 'PP-1' ? 'PC-1' : 'PC-2', this.state.physicalAssignment!);
-    this.addDeviceBox(x - 80, y - 60, 160, 120, `PANEL ${letter}`, 0x666666);
-    this.add.text(x, y - 75, `PANEL ${letter}`, { fontSize: '12px', color: '#fff', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
-
-    // 24 jacks per panel (6 cols × 4 rows)
-    const cols = 6;
-    const rows = 4;
-    const spacingX = 24;
-    const spacingY = 26;
-    const startX = x - 65;
-    const startY = y - 45;
-
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const i = row * cols + col + 1;
-        if (i > 24) break;
-
-        const px = startX + col * spacingX;
-        const py = startY + row * spacingY;
-        const jackName = `${letter}${i}`;
-
+    for (const item of this.layout.items) {
+      this.drawItem(item);
+      for (const port of item.ports) {
         this.addPort({
-          deviceId: role,
-          portName: jackName,
-          portType: 'patch',
-          x: px,
-          y: py,
+          deviceId: port.deviceId,
+          portName: port.portName,
+          portType: port.portType,
+          x: port.x,
+          y: port.y,
+          hit: CAGE_JACK_SIZE,
         });
+        const tag = this.addLabel(port.label.x, port.label.y, port.label.text, 4, port.label.onDark);
+        if (port.label.plate) tag.setBackgroundColor(TEXT_LIGHT);
+      }
+      if (item.name) this.addLabel(item.name.x, item.name.y, item.name.text, 5, item.name.onDark);
+    }
+  }
 
-        this.add.text(px, py - 14, jackName, { fontSize: '8px', color: '#aaa', fontFamily: 'monospace' }).setOrigin(0.5).setDepth(1);
+  private drawRackFrame(height: number) {
+    for (let y = 0; y < height; y += 180) {
+      addSprite(this, 'hardware/rack_frame', 0, y)?.setOrigin(0, 0).setDepth(-5);
+    }
+    const back = this.add.graphics().setDepth(-6);
+    back.fillStyle(PLUM, 1);
+    back.fillRect(0, 0, CAGE_WIDTH, height);
+  }
+
+  private drawItem(item: CageItem) {
+    const sprite = addSprite(this, `hardware/${item.image}`, item.x, item.y);
+    if (sprite) {
+      sprite.setOrigin(0, 0).setDepth(0);
+      return;
+    }
+    // Fallback when the image is missing: plain chassis and jacks
+    const g = this.add.graphics();
+    g.fillStyle(item.image.startsWith('router_2800') || item.image === 'switch_24' ? DARK_METAL : METAL, 1);
+    g.fillRect(item.x, item.y, item.w, item.h);
+    g.fillStyle(PLUM, 1);
+    for (const p of item.ports) g.fillRect(p.x - 5, p.y - 5, 10, 10);
+  }
+
+  /** Text rendered at screen resolution so small labels stay sharp. */
+  private addLabel(x: number, y: number, text: string, size: number, onDark: boolean) {
+    const zoom = this.cameras.main.zoom;
+    return this.add.text(x, y, text, {
+      fontFamily: 'monospace',
+      fontSize: `${size * zoom}px`,
+      fontStyle: 'bold',
+      color: onDark ? TEXT_LIGHT : TEXT_DARK,
+    }).setOrigin(0.5).setScale(1 / zoom).setDepth(2);
+  }
+
+  // ---- Dynamic state ----
+
+  protected drawCables() {
+    if (!this.cableGraphics) return;
+    const g = this.cableGraphics;
+
+    for (const cable of this.state.cables) {
+      const ends = this.cableEnds(cable);
+      if (!ends) continue;
+      const [start, end] = ends;
+      const color = parseInt(cable.color.replace('#', ''), 16);
+
+      const points = this.cablePoints(start, end);
+      // Unseated cables are drawn dashed, with the link light off
+      for (let i = 0; i < points.length - 1; i++) {
+        if (!cable.seated && i % 2 === 1) continue;
+        g.lineStyle(3, PLUM, 1);
+        g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
+        g.lineStyle(1.5, color, 1);
+        g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
+      }
+
+      const mid = this.cableMidpoint(start, end);
+      const key = cable.seated ? 'hardware/light_on' : 'hardware/light_off';
+      const light = addSprite(this, key, mid.x, mid.y, LED_SCALE);
+      if (light) this.portTexts.set(`light-${cable.id}`, light.setDepth(8));
+    }
+  }
+
+  protected drawPorts() {
+    if (!this.portGraphics) return;
+    // Above the cables, so highlights are never hidden
+    const g = this.portGraphics.setDepth(7);
+    const origin = this.connectionMode?.start;
+
+    for (const [key, port] of this.ports.entries()) {
+      const status = getJackStatus(this.state.cables, this.portInfoToPortId(port), 'cage');
+      const left = port.x - CAGE_JACK_SIZE / 2;
+      const top = port.y - CAGE_JACK_SIZE / 2;
+
+      if (status.here) {
+        const plug = addSprite(this, 'hardware/jack_occupied', port.x, port.y);
+        if (plug) this.portTexts.set(`plug-${key}`, plug.setDepth(6));
+      }
+      if (status.opposite) {
+        // Same jack is cabled on the desk side
+        g.fillStyle(PLUM, 1);
+        g.fillRect(left + 2, top + 12, 8, 4);
+        g.fillStyle(BLUE_LIGHT, 1);
+        g.fillRect(left + 3, top + 13, 6, 2);
+      }
+      if (origin && this.isCompatibleTarget(origin, port)) {
+        g.lineStyle(1, GREEN_LIGHT, 1);
+        g.strokeRect(left + 0.5, top + 0.5, CAGE_JACK_SIZE - 1, CAGE_JACK_SIZE - 1);
       }
     }
+
+    if (origin) {
+      const marker = addSprite(this, 'hardware/jack_selected', origin.x, origin.y);
+      if (marker) {
+        this.portTexts.set('selected', marker.setDepth(9));
+      } else {
+        g.lineStyle(2, YELLOW, 1);
+        g.strokeRect(origin.x - 7, origin.y - 7, 14, 14);
+      }
+      this.showHint(`Selecciona el segundo extremo (desde ${origin.deviceId} ${origin.portName}) · Esc cancela`);
+    }
+  }
+
+  protected drawConnectionPreview() {
+    if (!this.dragGraphics) return;
+    const g = this.dragGraphics;
+    g.clear();
+    if (!this.connectionMode) return;
+    const cursor = this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
+    const points = this.cablePoints(this.connectionMode.start, cursor);
+    g.lineStyle(1, BLUE_LIGHT, 1);
+    for (let i = 0; i < points.length - 1; i += 2) {
+      g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
+    }
+  }
+
+  /** Both ends of a cable drawn in this view, or null. */
+  private cableEnds(cable: Cable): [PortInfo, PortInfo] | null {
+    if (!cable.endA || !cable.endB || viewOfPort(cable.endA) !== 'cage') return null;
+    const start = this.ports.get(portKey(cable.endA));
+    const end = this.ports.get(portKey(cable.endB));
+    return start && end ? [start, end] : null;
+  }
+
+  /** Control point of the hanging curve between two jacks. */
+  private sagPoint(a: { x: number; y: number }, b: { x: number; y: number }) {
+    const sag = Math.min(36, 10 + Math.hypot(b.x - a.x, b.y - a.y) * 0.12);
+    return { x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) + sag };
+  }
+
+  private cablePoints(a: { x: number; y: number }, b: { x: number; y: number }) {
+    const c = this.sagPoint(a, b);
+    return Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24;
+      const u = 1 - t;
+      return {
+        x: u * u * a.x + 2 * u * t * c.x + t * t * b.x,
+        y: u * u * a.y + 2 * u * t * c.y + t * t * b.y,
+      };
+    });
+  }
+
+  /** Where the link light sits, and where right-click removes the cable. */
+  protected cableMidpoint(a: { x: number; y: number }, b: { x: number; y: number }) {
+    const c = this.sagPoint(a, b);
+    return { x: (a.x + 2 * c.x + b.x) / 4, y: (a.y + 2 * c.y + b.y) / 4 };
+  }
+
+  protected cableHitRadius() {
+    return 6;
   }
 }
