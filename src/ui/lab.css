@@ -1,0 +1,205 @@
+/* ==========================================================================
+   Lab chrome: top bar and canvas overlay (hints, port info, rack controls).
+   Frames are 2 screen px per art pixel. Image URLs and nine-slice sizes come
+   from theme.ts. Colours: docs/art/palette.hex
+   ========================================================================== */
+
+.lab-bar {
+  min-height: 56px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: flex-end;
+  padding: 0 12px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 8px 0 12px;
+  border-image-source: var(--ns-toolbar_frame);
+  border-image-slice: var(--ns-toolbar_frame-slice) fill;
+  border-image-width: var(--ns-toolbar_frame-width-lab);
+  image-rendering: pixelated;
+}
+
+.lab-spacer {
+  flex: 1;
+}
+
+.lab-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-radius: 0;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.lab-bar .sprite {
+  image-rendering: pixelated;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Actions: move between views */
+.lab-bar .lab-nav {
+  align-self: center;
+  padding: 0 2px;
+  color: #fff8e7;
+  border-width: 14px 12px;
+  border-image-source: var(--ns-button_normal);
+  border-image-slice: var(--ns-button_normal-slice) fill;
+  border-image-width: var(--ns-button_normal-width-lab);
+  /* The frame is thicker than the button needs: let the content overlap it */
+  min-height: 40px;
+}
+
+.lab-bar .lab-nav > * {
+  margin-block: -10px;
+}
+
+.lab-bar .lab-nav:hover:not(:disabled) {
+  border-image-source: var(--ns-button_hover);
+  color: #3b2433;
+}
+
+.lab-bar .lab-nav:active:not(:disabled) {
+  border-image-source: var(--ns-button_pressed);
+}
+
+/* Choices: which PC, which cable. The selected tab is lighter and taller. */
+.lab-bar .lab-tab {
+  height: 40px;
+  padding: 0 4px;
+  color: #3b2433;
+  border-width: 6px 8px 2px;
+  border-image-source: var(--ns-tab_normal);
+  border-image-slice: var(--ns-tab_normal-slice) fill;
+  border-image-width: var(--ns-tab_normal-width-lab);
+}
+
+.lab-bar .lab-tab[aria-pressed='true'] {
+  height: 44px;
+  border-image-source: var(--ns-tab_active);
+}
+
+.lab-bar .lab-tab:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.lab-bar button:disabled {
+  filter: grayscale(1) brightness(0.75);
+  cursor: not-allowed;
+}
+
+.lab-bar button:focus-visible,
+.lab-hud button:focus-visible {
+  outline: 3px solid #ffd964;
+  outline-offset: -1px;
+}
+
+@media (max-width: 1000px) {
+  .lab-bar .sprite { width: 16px; height: 16px; }
+  .lab-bar button { font-size: 12px; }
+}
+
+/* Keep one row down to 800 px: the view buttons drop their pictures, not their text */
+@media (max-width: 900px) {
+  .lab-bar { gap: 4px; padding: 0 8px; }
+  .lab-nav .sprite:not([src*='arrow_']),
+  .lab-tab .sprite[src*='icon_pc'] { display: none; }
+}
+
+/* ---- Canvas overlay ---- */
+
+.lab-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #fff8e7;
+  image-rendering: pixelated;
+}
+
+.lab-hud > div:not(.lab-hud-buttons) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  padding: 0 6px;
+  text-align: center;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px;
+  border-image-source: var(--ns-tooltip_frame);
+  border-image-slice: var(--ns-tooltip_frame-slice) fill;
+  border-image-width: var(--ns-tooltip_frame-width-lab);
+}
+
+.lab-hud > div:empty {
+  display: none;
+}
+
+.lab-hud-hint { top: 8px; }
+.lab-hud-info { bottom: 8px; }
+
+.lab-hud > div.lab-hud-message {
+  top: 52px;
+  color: #3b2433;
+  border-width: 12px;
+  border-image-source: var(--ns-toast_warning);
+  border-image-slice: var(--ns-toast_warning-slice) fill;
+  border-image-width: var(--ns-toast_warning-width-lab);
+}
+
+.lab-hud-buttons {
+  position: absolute;
+  right: 12px;
+  bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lab-hud-buttons button {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 46px;
+  padding: 0;
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 12px 10px;
+  border-image-source: var(--ns-key_normal);
+  border-image-slice: var(--ns-key_normal-slice) fill;
+  border-image-width: var(--ns-key_normal-width-lab);
+  cursor: pointer;
+}
+
+.lab-hud-buttons button:hover {
+  border-image-source: var(--ns-key_hover);
+}
+
+.lab-hud-buttons button:active {
+  border-image-source: var(--ns-key_pressed);
+}
+
+.lab-hud-buttons img {
+  grid-area: 1 / 1;
+  width: 32px;
+  height: 32px;
+  margin: -8px -6px;
+  pointer-events: none;
+}

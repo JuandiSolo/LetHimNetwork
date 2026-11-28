@@ -1,6 +1,6 @@
 /**
  * BaseLabScene - Shared logic for CageScene and PcScene.
- * All cable interaction logic lives here, single source of truth.
+ * Cable interaction and cable/jack drawing live here, single source of truth.
  * Click-to-connect (two clicks) + per-face port state (DESK/RACK).
  */
 
@@ -8,7 +8,6 @@ import Phaser from 'phaser';
 import { gameStore, dispatch } from '@app/store';
 import {
   checkConnection,
-  remainingCables,
   kindOf,
   canConnect,
   getJackStatus,
@@ -16,9 +15,9 @@ import {
   portKey,
   sameTermination
 } from '@core/cables';
-import { panelLetterOf } from '@core/scenario';
-import type { Cable, CableType, PhysicalAssignment, PortId, JackStatus, PatchFace } from '@core/types';
-import { preloadAssets } from './assets';
+import type { Cable, CableType, PortId, PatchFace } from '@core/types';
+import { addSprite, preloadAssets } from './assets';
+import { assetUrl, type AssetKey } from '../assets';
 
 // Phaser 4 type aliases - using any to avoid namespace issues
 type PhaserPointer = any;
@@ -30,9 +29,24 @@ export interface PortInfo {
   x: number;
   y: number;
   hit?: number;          // Side of the square click area, centred on the port
+  /** State sprites drawn over the empty jack in the art. Network jack by default. */
+  sprites?: { selected: AssetKey; occupied: AssetKey };
 }
 
 const DEFAULT_HIT = 32;
+/** Size of a jack in art pixels. */
+export const JACK_SIZE = 12;
+const JACK_SPRITES = { selected: 'hardware/jack_selected', occupied: 'hardware/jack_occupied' } as const;
+const LED_SCALE = 2;
+const CABLE_HIT_RADIUS = 6;
+
+// Colours from docs/art/palette.hex
+export const PLUM = 0x3b2433;
+const GREEN_LIGHT = 0xa8e0b8;
+const BLUE_LIGHT = 0x8ccff0;
+const YELLOW = 0xffd964;
+export const TEXT_DARK = '#3b2433';
+export const TEXT_LIGHT = '#fff8e7';
 const CABLE_NAMES: Record<CableType, string> = {
   straight: 'directo',
   crossover: 'cruzado',
@@ -149,28 +163,15 @@ export abstract class BaseLabScene extends Phaser.Scene {
     });
   }
 
-  protected addDeviceBox(x: number, y: number, w: number, h: number, label: string, color = 0x2a2a4a) {
-    const g = this.add.graphics();
-    g.fillStyle(color, 1);
-    g.fillRoundedRect(x, y, w, h, 8);
-    g.lineStyle(2, 0x3a3a5a, 1);
-    g.strokeRoundedRect(x, y, w, h, 8);
-
-    this.add.text(x + w / 2, y + 16, label, {
-      fontFamily: 'monospace',
-      fontSize: '14px',
-      fontWeight: 'bold',
-      color: '#eaeaea',
-    }).setOrigin(0.5);
-  }
-
-  protected addStaticText(x: number, y: number, text: string, style: any = {}, depth = 1) {
+  /** Text rendered at screen resolution so small labels stay sharp. */
+  protected addLabel(x: number, y: number, text: string, size: number, onDark: boolean) {
+    const zoom = this.cameras.main.zoom;
     return this.add.text(x, y, text, {
       fontFamily: 'monospace',
-      fontSize: '10px',
-      color: '#888',
-      ...style,
-    }).setOrigin(0.5).setDepth(depth);
+      fontSize: `${size * zoom}px`,
+      fontStyle: 'bold',
+      color: onDark ? TEXT_LIGHT : TEXT_DARK,
+    }).setOrigin(0.5).setScale(1 / zoom).setDepth(2);
   }
 
   // ---- Dynamic Render (called on state changes) ----
@@ -206,142 +207,109 @@ export abstract class BaseLabScene extends Phaser.Scene {
   protected drawCables() {
     if (!this.cableGraphics) return;
     const g = this.cableGraphics;
-    const currentView = this.getCurrentView();
 
-    const cables = this.state.cables;
-    for (const cable of cables) {
-      if (!cable.endA || !cable.endB) continue;
-
-      // Only draw cables visible in THIS view
-      const cableView = viewOfPort(cable.endA); // both ends same view
-      if (cableView !== currentView) continue;
-
-      const startKey = portKey(cable.endA);
-      const endKey = portKey(cable.endB);
-      const start = this.ports.get(startKey);
-      const end = this.ports.get(endKey);
-      if (!start || !end) continue;
-
+    for (const cable of this.state.cables) {
+      const ends = this.cableEnds(cable);
+      if (!ends) continue;
+      const [start, end] = ends;
       const color = parseInt(cable.color.replace('#', ''), 16);
-      if (cable.seated) {
-        g.lineStyle(3, color, 1);
-      } else {
-        g.lineStyle(2, color, 0.5, 1, [5, 5]); // dashed line for unseated
+
+      const points = this.cablePoints(start, end);
+      // Unseated cables are drawn dashed, with the link light off
+      for (let i = 0; i < points.length - 1; i++) {
+        if (!cable.seated && i % 2 === 1) continue;
+        g.lineStyle(3, PLUM, 1);
+        g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
+        g.lineStyle(1.5, color, 1);
+        g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
       }
 
-      this.drawBezier(g, start.x, start.y, end.x, end.y);
-
-      // LED indicator at midpoint
-      const cx = (start.x + end.x) / 2;
-      const cy = Math.min(start.y, end.y) - 40;
-      g.fillStyle(cable.seated ? 0x00ff00 : 0xff0000, 1);
-      g.fillCircle(cx, cy, 6);
-
-      // Cable label at midpoint
-      const labelX = (start.x + end.x) / 2;
-      const labelY = cy - 8;
-      const txt = this.add.text(labelX, labelY, cable.type.charAt(0).toUpperCase(), {
-        fontFamily: 'monospace',
-        fontSize: '10px',
-        color: '#fff',
-        backgroundColor: cable.color + 'AA',
-        padding: { x: 4, y: 1 },
-      }).setOrigin(0.5).setDepth(6);
-      this.portTexts.set(`cable-label-${cable.id}`, txt);
+      const mid = this.cableMidpoint(start, end);
+      const key = cable.seated ? 'hardware/light_on' : 'hardware/light_off';
+      const light = addSprite(this, key, mid.x, mid.y, LED_SCALE);
+      if (light) this.portTexts.set(`light-${cable.id}`, light.setDepth(8));
     }
   }
 
   protected drawPorts() {
     if (!this.portGraphics) return;
-    const pg = this.portGraphics;
-    const currentView = this.getCurrentView();
+    // Above the cables, so highlights are never hidden
+    const g = this.portGraphics.setDepth(7);
+    const view = this.getCurrentView();
+    const origin = this.connectionMode?.start;
 
     for (const [key, port] of this.ports.entries()) {
-      const status = getJackStatus(this.state.cables, this.portInfoToPortId(port), currentView);
-      const baseColor = this.getPortColor(port);
-
-      // Determine visual state
-      let lineColor: number;
-      let fillColor: number;
-      let fillAlpha: number;
-      let lineWidth = 2;
-      let radius = 10;
+      const status = getJackStatus(this.state.cables, this.portInfoToPortId(port), view);
+      const left = port.x - JACK_SIZE / 2;
+      const top = port.y - JACK_SIZE / 2;
 
       if (status.here) {
-        // Connected in THIS view - solid green, filled
-        lineColor = 0x00ff00;
-        fillColor = 0x00ff00;
-        fillAlpha = 0.3;
-        lineWidth = 3;
-      } else if (status.opposite) {
-        // Connected in OTHER view - cyan border, pulse hint
-        lineColor = 0x00ffff;
-        fillColor = 0x00ffff;
-        fillAlpha = 0.15;
-        lineWidth = 3;
-      } else {
-        // Free
-        lineColor = baseColor;
-        fillColor = baseColor;
-        fillAlpha = 0.1;
+        const sprites = port.sprites ?? JACK_SPRITES;
+        const plug = addSprite(this, sprites.occupied, port.x, port.y);
+        if (plug) this.portTexts.set(`plug-${key}`, plug.setDepth(6));
       }
-
-      pg.lineStyle(lineWidth, lineColor, 1);
-      pg.fillStyle(fillColor, fillAlpha);
-      pg.strokeCircle(port.x, port.y, radius);
-      pg.fillCircle(port.x, port.y, radius - 4);
-
-      // Status text for opposite-side connection
       if (status.opposite) {
-        const other = status.opposite.otherEnd;
-        const otherLabel = `${other.deviceId.logicalRole}:${other.portName}`;
-        const viewLabel = currentView === 'cage' ? 'JAULA' : 'PC';
-        const txt = this.add.text(port.x, port.y + 22, `🔗 ${viewLabel}: ${otherLabel}`, {
-          fontFamily: 'monospace',
-          fontSize: '9px',
-          color: '#00ffff',
-          backgroundColor: '#000000AA',
-          padding: { x: 4, y: 1 },
-        }).setOrigin(0.5).setDepth(3);
-        this.portTexts.set(`opposite-${key}`, txt);
+        // Same jack is cabled on the other side (desk or cage)
+        g.fillStyle(PLUM, 1);
+        g.fillRect(left + 2, top + 12, 8, 4);
+        g.fillStyle(BLUE_LIGHT, 1);
+        g.fillRect(left + 3, top + 13, 6, 2);
       }
-
-      // Port name label (always)
-      const nameTxt = this.add.text(port.x, port.y - 18, port.portName, {
-        fontFamily: 'monospace',
-        fontSize: '10px',
-        color: '#888',
-      }).setOrigin(0.5).setDepth(2);
-      this.portTexts.set(`name-${key}`, nameTxt);
-
-      // Highlight compatible targets during connection mode
-      if (this.connectionMode && this.isCompatibleTarget(this.connectionMode.start, port)) {
-        pg.lineStyle(2, 0x00ffff, 0.8);
-        pg.strokeCircle(port.x, port.y, radius + 4);
+      if (origin && this.isCompatibleTarget(origin, port)) {
+        g.lineStyle(1, GREEN_LIGHT, 1);
+        g.strokeRect(left + 0.5, top + 0.5, JACK_SIZE - 1, JACK_SIZE - 1);
       }
     }
 
-    // Highlight selected origin port
-    if (this.connectionMode) {
-      const start = this.connectionMode.start;
-      pg.lineStyle(3, 0x00ffff, 1);
-      pg.strokeCircle(start.x, start.y, 16);
-
-      this.showHint('Selecciona el segundo extremo · Esc cancela');
+    if (origin) {
+      const marker = addSprite(this, (origin.sprites ?? JACK_SPRITES).selected, origin.x, origin.y);
+      if (marker) {
+        this.portTexts.set('selected', marker.setDepth(9));
+      } else {
+        g.lineStyle(2, YELLOW, 1);
+        g.strokeRect(origin.x - 7, origin.y - 7, 14, 14);
+      }
+      this.showHint(`Selecciona el segundo extremo (desde ${origin.deviceId} ${origin.portName}) · Esc cancela`);
     }
   }
 
   protected drawConnectionPreview() {
-    if (!this.connectionMode || !this.dragGraphics || !this.cameras?.main) return;
+    if (!this.dragGraphics || !this.cameras?.main) return;
     const g = this.dragGraphics;
     g.clear();
-    // Convert cursor to world coordinates for preview line
-    const camera = this.cameras.main;
-    const worldPoint = camera.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
-    // Dashed line from origin to cursor
-    g.lineStyle(2, 0x00ffff, 0.5, 1, [8, 8]);
-    this.drawBezier(g, this.connectionMode.start.x, this.connectionMode.start.y,
-                    worldPoint.x, worldPoint.y);
+    if (!this.connectionMode) return;
+    const cursor = this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
+    const points = this.cablePoints(this.connectionMode.start, cursor);
+    g.lineStyle(1, BLUE_LIGHT, 1);
+    for (let i = 0; i < points.length - 1; i += 2) {
+      g.lineBetween(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
+    }
+  }
+
+  /** Both ends of a cable drawn in this view, or null. */
+  private cableEnds(cable: Cable): [PortInfo, PortInfo] | null {
+    if (!cable.endA || !cable.endB || viewOfPort(cable.endA) !== this.getCurrentView()) return null;
+    const start = this.ports.get(portKey(cable.endA));
+    const end = this.ports.get(portKey(cable.endB));
+    return start && end ? [start, end] : null;
+  }
+
+  /** Control point of a cable's curve. By default the cable hangs between its ends. */
+  protected sagPoint(a: { x: number; y: number }, b: { x: number; y: number }) {
+    const sag = Math.min(36, 10 + Math.hypot(b.x - a.x, b.y - a.y) * 0.12);
+    return { x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) + sag };
+  }
+
+  private cablePoints(a: { x: number; y: number }, b: { x: number; y: number }) {
+    const c = this.sagPoint(a, b);
+    return Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24;
+      const u = 1 - t;
+      return {
+        x: u * u * a.x + 2 * u * t * c.x + t * t * b.x,
+        y: u * u * a.y + 2 * u * t * c.y + t * t * b.y,
+      };
+    });
   }
 
   // ---- Input Handling: Click-to-Connect ----
@@ -474,44 +442,15 @@ export abstract class BaseLabScene extends Phaser.Scene {
     }
   }
 
-  protected getPortColor(p: PortInfo): number {
-    switch (p.portType) {
-      case 'ethernet': return 0x00d9a5;
-      case 'usb': return 0x00ffff;
-      case 'console': return 0xffaa00;
-      case 'patch': return 0x8888ff;
-      default: return 0xffffff;
-    }
-  }
-
-  protected drawBezier(g: any, x1: number, y1: number, x2: number, y2: number) {
-    const cx = (x1 + x2) / 2;
-    const cy = Math.min(y1, y2) - 40;
-    g.beginPath();
-    g.moveTo(x1, y1);
-    const segments = 20;
-    for (let i = 1; i <= segments; i++) {
-      const t = i / segments;
-      const x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2;
-      const y = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2;
-      g.lineTo(x, y);
-    }
-    g.strokePath();
-  }
-
-  /** Point where the link light is drawn and right-click removes the cable. */
-  protected cableMidpoint(a: { x: number; y: number }, b: { x: number; y: number }) {
-    return { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 40 };
-  }
-
-  protected cableHitRadius() {
-    return 15;
+  /** Where the link light sits, and where right-click removes the cable. */
+  private cableMidpoint(a: { x: number; y: number }, b: { x: number; y: number }) {
+    const c = this.sagPoint(a, b);
+    return { x: (a.x + 2 * c.x + b.x) / 4, y: (a.y + 2 * c.y + b.y) / 4 };
   }
 
   protected findCableAt(screenX: number, screenY: number): Cable | null {
     if (!this.cameras?.main) return null;
     const cables = this.state.cables;
-    const currentView = this.getCurrentView();
 
     // Convert screen coordinates to world coordinates (handles camera zoom/pan)
     const camera = this.cameras.main;
@@ -520,18 +459,10 @@ export abstract class BaseLabScene extends Phaser.Scene {
     const worldY = worldPoint.y;
 
     for (const cable of cables) {
-      if (!cable.endA || !cable.endB) continue;
-      // Only check cables visible in this view
-      if (viewOfPort(cable.endA) !== currentView) continue;
-
-      const startKey = portKey(cable.endA);
-      const endKey = portKey(cable.endB);
-      const start = this.ports.get(startKey);
-      const end = this.ports.get(endKey);
-      if (!start || !end) continue;
-
-      const mid = this.cableMidpoint(start, end);
-      if (Math.hypot(worldX - mid.x, worldY - mid.y) < this.cableHitRadius()) return cable;
+      const ends = this.cableEnds(cable);
+      if (!ends) continue;
+      const mid = this.cableMidpoint(...ends);
+      if (Math.hypot(worldX - mid.x, worldY - mid.y) < CABLE_HIT_RADIUS) return cable;
     }
     return null;
   }
@@ -576,15 +507,19 @@ export abstract class BaseLabScene extends Phaser.Scene {
     this.hud = undefined;
   }
 
-  protected addHudButton(label: string, title: string, onClick: () => void) {
+  /** Icon-only control; the title is its accessible name. Returns the icon so it can change. */
+  protected addHudButton(icon: AssetKey, title: string, onClick: () => void) {
     if (!this.hudButtons) return;
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = label;
+    const image = button.appendChild(document.createElement('img'));
+    image.src = assetUrl(icon);
+    image.alt = '';
     button.title = title;
     button.setAttribute('aria-label', title);
     button.addEventListener('click', () => { onClick(); button.blur(); });
     this.hudButtons.appendChild(button);
+    return image;
   }
 
   protected showHint(msg: string) {

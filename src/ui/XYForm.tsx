@@ -86,7 +86,7 @@ export function XYForm(): React.ReactElement | null {
       <div className="stage">
       <Character asset="characters/menu_cook" />
       <div className="pixel-frame xy-form-card">
-        <h1 className="title-tag">Let Him Network</h1>
+        <h1 className="title-tag">Let Me Network</h1>
         <p className="subtitle">Topología 1 · IPv4 · RIPv1</p>
 
         <form onSubmit={handleSubmit} className="xy-form">

@@ -44,7 +44,7 @@ La asignación de figuras a pantallas es una **propuesta**: no hay guion, nombre
 
 - La pregunta sobre la métrica máxima de RIPv1 marca **16** como correcta; las specs indican 15 como máximo alcanzable y 16 como inalcanzable.
 - Tras fallar el quiz se muestran las respuestas correctas y el botón queda en «Verificando...».
-- El título definitivo («Let Him Network» o «Cooking Cables») sigue abierto.
+- Título: **«Let Me Network»** desde el 28 nov 2026 (decisión TITULO, pendiente de Gabriel). Las specs anteriores conservan el nombre antiguo.
 
 ## 6. Pruebas
 

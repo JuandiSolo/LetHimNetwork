@@ -55,4 +55,4 @@ light from top left, warm cheerful colors, no text, no logo`
 ## Por confirmar
 - Pelo de Sebas: confirmado por la usuaria el 2026-11-26: castaño oscuro.
 - Las specs nombran "Samu", no "Sebas".
-- Título del boceto "Cooking Cables" frente a "Let Him Network".
+- Título: "Let Me Network" (usuaria, 2026-11-28); sustituye "Cooking Cables" y "Let Him Network".

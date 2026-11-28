@@ -355,11 +355,53 @@ export const ASSETS = {
     "h": 16,
     "source": "docs/art/ui/out/button_pressed.png"
   },
+  "ui/cable_icon_crossover": {
+    "file": "assets/ui/cable_icon_crossover.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/cable_icon_crossover.png"
+  },
+  "ui/cable_icon_straight": {
+    "file": "assets/ui/cable_icon_straight.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/cable_icon_straight.png"
+  },
+  "ui/cable_icon_usb": {
+    "file": "assets/ui/cable_icon_usb.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/cable_icon_usb.png"
+  },
+  "ui/cursor_arrow": {
+    "file": "assets/ui/cursor_arrow.png",
+    "w": 32,
+    "h": 32,
+    "source": "docs/art/ui/out/cursor_arrow.png"
+  },
+  "ui/cursor_hand": {
+    "file": "assets/ui/cursor_hand.png",
+    "w": 32,
+    "h": 32,
+    "source": "docs/art/ui/out/cursor_hand.png"
+  },
   "ui/dialog_box": {
     "file": "assets/ui/dialog_box.png",
     "w": 24,
     "h": 24,
     "source": "docs/art/ui/out/dialog_box.png"
+  },
+  "ui/favicon": {
+    "file": "assets/ui/favicon.png",
+    "w": 32,
+    "h": 32,
+    "source": "docs/art/ui/out/favicon.png"
+  },
+  "ui/icon_cage": {
+    "file": "assets/ui/icon_cage.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_cage.png"
   },
   "ui/icon_check": {
     "file": "assets/ui/icon_check.png",
@@ -379,11 +421,53 @@ export const ASSETS = {
     "h": 16,
     "source": "docs/art/ui/out/icon_cross.png"
   },
+  "ui/icon_down": {
+    "file": "assets/ui/icon_down.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_down.png"
+  },
+  "ui/icon_help": {
+    "file": "assets/ui/icon_help.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_help.png"
+  },
   "ui/icon_lock": {
     "file": "assets/ui/icon_lock.png",
     "w": 16,
     "h": 16,
     "source": "docs/art/ui/out/icon_lock.png"
+  },
+  "ui/icon_pc": {
+    "file": "assets/ui/icon_pc.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_pc.png"
+  },
+  "ui/icon_up": {
+    "file": "assets/ui/icon_up.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_up.png"
+  },
+  "ui/icon_warning": {
+    "file": "assets/ui/icon_warning.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_warning.png"
+  },
+  "ui/icon_zoom_in": {
+    "file": "assets/ui/icon_zoom_in.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_zoom_in.png"
+  },
+  "ui/icon_zoom_out": {
+    "file": "assets/ui/icon_zoom_out.png",
+    "w": 16,
+    "h": 16,
+    "source": "docs/art/ui/out/icon_zoom_out.png"
   },
   "ui/input_error": {
     "file": "assets/ui/input_error.png",
@@ -402,6 +486,30 @@ export const ASSETS = {
     "w": 24,
     "h": 16,
     "source": "docs/art/ui/out/input_normal.png"
+  },
+  "ui/key_disabled": {
+    "file": "assets/ui/key_disabled.png",
+    "w": 24,
+    "h": 16,
+    "source": "docs/art/ui/out/key_disabled.png"
+  },
+  "ui/key_hover": {
+    "file": "assets/ui/key_hover.png",
+    "w": 24,
+    "h": 16,
+    "source": "docs/art/ui/out/key_hover.png"
+  },
+  "ui/key_normal": {
+    "file": "assets/ui/key_normal.png",
+    "w": 24,
+    "h": 16,
+    "source": "docs/art/ui/out/key_normal.png"
+  },
+  "ui/key_pressed": {
+    "file": "assets/ui/key_pressed.png",
+    "w": 24,
+    "h": 16,
+    "source": "docs/art/ui/out/key_pressed.png"
   },
   "ui/name_tag": {
     "file": "assets/ui/name_tag.png",
@@ -475,6 +583,12 @@ export const ASSETS = {
     "h": 16,
     "source": "docs/art/ui/out/route_passed.png"
   },
+  "ui/screen_frame": {
+    "file": "assets/ui/screen_frame.png",
+    "w": 24,
+    "h": 24,
+    "source": "docs/art/ui/out/screen_frame.png"
+  },
   "ui/slot_empty": {
     "file": "assets/ui/slot_empty.png",
     "w": 32,
@@ -493,6 +607,36 @@ export const ASSETS = {
     "h": 32,
     "source": "docs/art/ui/out/slot_selected.png"
   },
+  "ui/tab_active": {
+    "file": "assets/ui/tab_active.png",
+    "w": 24,
+    "h": 16,
+    "source": "docs/art/ui/out/tab_active.png"
+  },
+  "ui/tab_normal": {
+    "file": "assets/ui/tab_normal.png",
+    "w": 24,
+    "h": 16,
+    "source": "docs/art/ui/out/tab_normal.png"
+  },
+  "ui/toast_warning": {
+    "file": "assets/ui/toast_warning.png",
+    "w": 24,
+    "h": 24,
+    "source": "docs/art/ui/out/toast_warning.png"
+  },
+  "ui/toolbar_frame": {
+    "file": "assets/ui/toolbar_frame.png",
+    "w": 24,
+    "h": 24,
+    "source": "docs/art/ui/out/toolbar_frame.png"
+  },
+  "ui/tooltip_frame": {
+    "file": "assets/ui/tooltip_frame.png",
+    "w": 24,
+    "h": 24,
+    "source": "docs/art/ui/out/tooltip_frame.png"
+  },
   "ui/topology_pc": {
     "file": "assets/ui/topology_pc.png",
     "w": 32,
@@ -510,6 +654,12 @@ export const ASSETS = {
     "w": 32,
     "h": 24,
     "source": "docs/art/ui/out/topology_switch.png"
+  },
+  "ui/window_frame": {
+    "file": "assets/ui/window_frame.png",
+    "w": 32,
+    "h": 32,
+    "source": "docs/art/ui/out/window_frame.png"
   }
 } as const;
 
@@ -1048,5 +1198,71 @@ export const NINE_SLICE = {
     "right": 13,
     "top": 12,
     "bottom": 3
+  },
+  "toolbar_frame": {
+    "left": 4,
+    "right": 4,
+    "top": 4,
+    "bottom": 6
+  },
+  "tab_normal": {
+    "left": 6,
+    "right": 6,
+    "top": 7,
+    "bottom": 3
+  },
+  "tab_active": {
+    "left": 6,
+    "right": 6,
+    "top": 7,
+    "bottom": 3
+  },
+  "key_normal": {
+    "left": 5,
+    "right": 5,
+    "top": 6,
+    "bottom": 6
+  },
+  "key_hover": {
+    "left": 5,
+    "right": 5,
+    "top": 6,
+    "bottom": 6
+  },
+  "key_pressed": {
+    "left": 5,
+    "right": 5,
+    "top": 6,
+    "bottom": 6
+  },
+  "key_disabled": {
+    "left": 5,
+    "right": 5,
+    "top": 6,
+    "bottom": 6
+  },
+  "window_frame": {
+    "left": 8,
+    "right": 8,
+    "top": 19,
+    "bottom": 6
+  },
+  "screen_frame": {
+    "left": 6,
+    "right": 6,
+    "top": 6,
+    "bottom": 6
+  },
+  "tooltip_frame": {
+    "left": 5,
+    "right": 5,
+    "top": 5,
+    "bottom": 5
+  },
+  "toast_warning": {
+    "left": 6,
+    "right": 6,
+    "top": 6,
+    "bottom": 6
   }
 } as const;

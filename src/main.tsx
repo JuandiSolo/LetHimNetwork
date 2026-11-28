@@ -8,6 +8,8 @@ import { App } from './ui/App';
 import { applyTheme } from './ui/theme';
 import './styles.css';
 import './ui/screens.css';
+import './ui/lab.css';
+import './ui/terminal.css';
 
 applyTheme();
 

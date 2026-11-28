@@ -89,9 +89,12 @@ for (const entry of Object.values(readJson(join(art, 'hardware/out/ports.json'))
   };
 }
 
+// One file per UI generator, so re-running one does not drop the other's insets.
 const nineSlice = {};
-for (const [name, entry] of Object.entries(readJson(join(art, 'ui/out/nineslice.json')))) {
-  nineSlice[name] = entry.insets;
+for (const file of ['nineslice.json', 'nineslice_chrome.json']) {
+  for (const [name, entry] of Object.entries(readJson(join(art, 'ui/out', file)))) {
+    nineSlice[name] = entry.insets;
+  }
 }
 
 const block = (name, value) => `export const ${name} = ${JSON.stringify(value, null, 2)} as const;\n`;

@@ -22,5 +22,6 @@ Las decisiones de Gabriel están desarrolladas en `specs/01_DECISIONES_PARA_GABR
 | 2026-11-28 | SW-24 | La jaula usa solo switches de 24 puertos (los cuatro del catálogo). | ✅ equipo (Ashlee; pendiente Gabriel) | `docs/specs/10_JAULA_ARTE_ETAPA3.md` §1, `src/core/scenario.ts`, `tests/cageLayout.test.ts` |
 | 2026-11-28 | ART-JAULA | Integrar los borradores actuales de arte; retoques manuales solo si hay problemas visuales. Correcciones de código permitidas si se documentan en specs. | ✅ equipo (Ashlee; pendiente Gabriel) | `docs/specs/10_JAULA_ARTE_ETAPA3.md`, `src/game/` |
 | 2026-11-28 | ART-PANTALLAS | Etapa 2: pantallas con arte. Reparto de figuras por pantalla y fuente Pixelify Sans (solo títulos y botones) son propuesta de Claude. | 🟡 propuesta | `docs/specs/11_PANTALLAS_ARTE_ETAPA2.md`, `src/ui/` |
+| 2026-11-28 | TITULO | «yes make the batch, and a big change the title is now Let Me Network». Sustituye «Let Him Network» y «Cooking Cables» como nombre visible. El repositorio y la ruta `/LetHimNetwork/` no cambian. | ✅ equipo (Ashlee; pendiente Gabriel) | `index.html`, `src/ui/XYForm.tsx` |
 
 Añadir próximas decisiones con fecha y fuente humana. Nunca elevar una sugerencia de Claude a ✅ sin respuesta de Gabriel.

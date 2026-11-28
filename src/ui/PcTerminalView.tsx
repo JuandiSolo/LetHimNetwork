@@ -7,6 +7,7 @@
 import { useState, useEffect } from 'react';
 import { usePCs, useGameStore, dispatch } from '@app/store';
 import { RouterTerminal } from './RouterTerminal';
+import { Sprite } from './ScreenArt';
 import type { PcId, ValueListItem } from '@core/types';
 
 interface PcTerminalViewProps {
@@ -128,7 +129,12 @@ export function PcTerminalView({ lines, setLines }: PcTerminalViewProps) {
       <div className={`terminal-container ${hasRouterSession ? 'three-panels' : ''}`}>
         {/* Left panel: IP Config */}
         <div className='terminal-ip-panel'>
-          <h3>Configuración IP - {activePc}</h3>
+          <div className='terminal-header'>
+            <div className='terminal-title'>
+              <Sprite asset='props/icon_network' />
+              <h3>Configuración IP - {activePc}</h3>
+            </div>
+          </div>
           <div className='config-grid'>
             <label>
               <span>Dirección IP</span>
@@ -152,8 +158,14 @@ export function PcTerminalView({ lines, setLines }: PcTerminalViewProps) {
         {/* Middle panel: PC Terminal */}
         <div className='terminal-main'>
           <div className='terminal-header'>
-            <h3>{activePc} - Terminal</h3>
-            <button className='btn-secondary btn-sm' onClick={handleExit}>Salir</button>
+            <div className='terminal-title'>
+              <Sprite asset='props/icon_terminal' />
+              <h3>{activePc} - Terminal</h3>
+            </div>
+            <button className='term-btn' onClick={handleExit}>
+              <Sprite asset='ui/icon_close' />
+              Salir
+            </button>
           </div>
           <div className='terminal'>
             <div className='terminal-output'>

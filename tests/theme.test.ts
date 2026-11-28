@@ -13,6 +13,22 @@ describe('screen theme', () => {
     expect(used.filter(name => !(name in vars))).toEqual([]);
   });
 
+  it('defines every image variable the lab styles use', () => {
+    const lab = readFileSync(resolve(__dirname, '../src/ui/lab.css'), 'utf8');
+    const vars = themeVariables();
+    const used = [...lab.matchAll(/var\((--ns-[\w-]+)\)/g)].map(m => m[1]);
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter(name => !(name in vars))).toEqual([]);
+  });
+
+  it('defines every image variable the terminal styles use', () => {
+    const terminal = readFileSync(resolve(__dirname, '../src/ui/terminal.css'), 'utf8');
+    const vars = themeVariables();
+    const used = [...terminal.matchAll(/var\((--ns-[\w-]+)\)/g)].map(m => m[1]);
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter(name => !(name in vars))).toEqual([]);
+  });
+
   it('keeps every screen rule scoped away from the lab', () => {
     const selectors = css
       .replace(/\/\*[\s\S]*?\*\//g, '')

@@ -62,7 +62,7 @@ Otros: la línea discontinua de un cable sin asentar ahora se dibuja por segment
 ## 6. Sin cambios y pendientes
 
 - Reglas de cableado, inventario, 2 % de no asiento y detección de consola: sin cambios.
-- Vista de PC todavía con figuras provisionales (etapa 4); su línea discontinua sigue sin verse como tal.
+- Vista de PC: resuelta en la etapa 4 (`12_VISTA_PC_ARTE_ETAPA4.md`).
 - Enchufes por color de cable e inspector 568A/568B (etapa 5): requieren decidir el color de los cables con Gabriel.
 - Los sprites son borradores; se retocan en `docs/art/hardware/final/` y se aplican con `npm run assets`. Si se mueve una toma, actualizar `ports.json`.
 - Permiso del dueño para arte basado en fotos del laboratorio: pendiente.

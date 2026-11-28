@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useGameStore, dispatch } from '@app/store';
 import type { RouterId, ExecMode, ValueListItem, TerminalSession } from '@core/types';
+import { Sprite } from './ScreenArt';
 
 interface RouterTerminalProps {
   routerId: RouterId;
@@ -174,7 +175,7 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
       <div className="router-terminal">
         <div className="terminal-header">
           <span>Router {routerId}</span>
-          {!embedded && <button onClick={onClose} aria-label="Cerrar terminal">×</button>}
+          {!embedded && <CloseButton onClose={onClose} />}
         </div>
         <div className="terminal-output" ref={outputRef} role="log" aria-live="polite">
           <p>Sin conexión de consola. Conecte el cable USB→RJ45 del PC al router.</p>
@@ -196,18 +197,19 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
       {/* Header */}
       <div className="terminal-header">
         <div className="header-left">
+          <Sprite asset="props/icon_terminal" />
           <span className="router-badge">{routerId}</span>
           <span className="mode-badge">{session.mode}</span>
           {session.interfaceContext && <span className="iface-badge">{session.interfaceContext}</span>}
         </div>
         <div className="header-right">
           {!isConnected && !embedded && (
-            <button className="btn-putty" onClick={handlePuttyOpen} disabled={!consoleLink?.connectedRouter}>
-              🔌 PuTTY
+            <button className="term-btn" onClick={handlePuttyOpen} disabled={!consoleLink?.connectedRouter}>
+              PuTTY
             </button>
           )}
           {!embedded && (
-            <button className="btn-close" onClick={onClose} aria-label="Cerrar terminal">×</button>
+            <CloseButton onClose={onClose} />
           )}
         </div>
       </div>
@@ -215,7 +217,8 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
       {/* Connection status */}
       {!isConnected && (
         <div className="connection-banner">
-          ⚠️ Conexión interrumpida. {session.awaitingEnter ? 'Pulse Enter para continuar.' : 'Conecte el cable de consola.'}
+          <Sprite asset="ui/icon_warning" />
+          Conexión interrumpida. {session.awaitingEnter ? 'Pulse Enter para continuar.' : 'Conecte el cable de consola.'}
         </div>
       )}
 
@@ -273,7 +276,7 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
           role="menuitem"
           aria-label="Ayuda contextual"
         >
-          ?
+          <Sprite asset="ui/icon_help" />
         </button>
       </div>
     </div>
@@ -322,6 +325,12 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
 };
 
 // ==================== SUB-COMPONENTS ====================
+
+const CloseButton: React.FC<{ onClose: () => void }> = ({ onClose }) => (
+  <button className="term-btn term-close" onClick={onClose} aria-label="Cerrar terminal">
+    <Sprite asset="ui/icon_close" scale={2} />
+  </button>
+);
 
 function getPromptChar(mode: ExecMode): string {
   switch (mode) {
@@ -374,7 +383,10 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ action, onConfirm, onCanc
   };
   return (
     <div className="confirm-dialog" role="dialog" aria-modal="true" aria-label="Confirmar acción">
-      <p>{messages[action]}</p>
+      <p>
+        <Sprite asset="ui/icon_warning" />
+        <span>{messages[action]}</span>
+      </p>
       <div className="confirm-buttons">
         <button className="btn-confirm" onClick={onConfirm}>Confirmar</button>
         <button className="btn-cancel" onClick={onCancel}>Cancelar</button>

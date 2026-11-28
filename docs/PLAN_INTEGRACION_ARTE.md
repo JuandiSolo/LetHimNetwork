@@ -1,9 +1,10 @@
 # Art integration plan (proposal, 2026-11-27)
 
 Based on `main` after the 10-commit pull (H1 click-to-connect, H2 button CLI) and the art in `docs/art/`.
-Written from the code only. **Progress (2026-11-28):** stages 0–3 are done locally on `art-integration`
+Written from the code only. **Progress (2026-11-28):** stages 0–4 are done locally on `art-integration`
 (see `docs/ESTADO.md`); issues 1–5 and 7 are resolved. Details: `docs/specs/10_JAULA_ARTE_ETAPA3.md` and
-`docs/specs/11_PANTALLAS_ARTE_ETAPA2.md`.
+`docs/specs/11_PANTALLAS_ARTE_ETAPA2.md` and
+`docs/specs/12_VISTA_PC_ARTE_ETAPA4.md`.
 The table below describes the code before that work.
 
 ## What exists
@@ -45,6 +46,9 @@ Each stage leaves the game playable. Keep the current drawing as fallback when a
 
 Ping packets, route marks and score art wait for the ping and grading logic (H3, H7).
 
+Audit of missing art and UI components, with the plan for step 4.5 and stages 6–7:
+`docs/PLAN_ASSETS_FALTANTES.md`.
+
 ## If time runs short
 
 0 → 1 → 3 → 2 → 4. The cage is the core of the demo; stages 5–7 can follow.
@@ -56,5 +60,5 @@ Art integration should not change `src/core`, except where issue 4 or 6 is appro
 
 ## Open decisions
 
-~~Switch size~~ (24, 2026-11-28) · Router 7 series · straight/crossover colours · game title · cable colouring (issue 6) ·
+~~Switch size~~ (24, 2026-11-28) · Router 7 series · straight/crossover colours · ~~game title~~ (Let Me Network, 2026-11-28) · cable colouring (issue 6) ·
 owner permission for art based on lab photos.

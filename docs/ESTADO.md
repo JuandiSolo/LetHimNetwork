@@ -191,3 +191,35 @@
 - Navegador, dev, 1440×820 y 800×600: formulario por teclado, fallo y reintento del quiz con estados, inventario.
 - Navegador, `npm run preview`, 800×600: error de X/Y, envío con Enter, paso al quiz y selección de respuesta por teclado, recorrido hasta la jaula; sin recursos 4xx ni errores de consola.
 - Limitaciones: Chrome de escritorio del equipo y URL publicada sin probar; fondos con escala no entera; la fuente requiere conexión; permisos de arte pendientes.
+
+## 2026-11-28 — Integración de arte, etapa 4: vista de PC (rama `art-integration`)
+- Cambios: escritorio con sprites; dibujo de cables compartido con la jaula; la selección a medias ya no pasa de un PC al otro. Detalle: `docs/specs/12_VISTA_PC_ARTE_ETAPA4.md`.
+- Pruebas: `npm test` 60/60; `npm run build` correcto.
+- Navegador, dev, 1024×768 y 1440×820: PC-1 NIC→F1 y USB→F5; PC-2 NIC→G24 y retirada con clic derecho; selección oculta en PC-2 y recuperada en PC-1; consola F5→R1 detectada (PC-1, COM5); el monitor abre la terminal con R1; jaula revisada tras el cambio compartido.
+- Navegador, `npm run preview`, 1024×768: recorrido por la interfaz hasta el escritorio; sin recursos 4xx ni errores de consola.
+- Limitaciones: Chrome de escritorio del equipo y URL publicada sin probar; ventanas de menos de 320 px recortan el panel; sprites en borrador.
+
+## 2026-11-28 — Revisión de arte y componentes que faltan
+- Cambios: solo documentación, `docs/PLAN_ASSETS_FALTANTES.md` (propuesta). No se generó arte ni se cambió el juego.
+- Pruebas: búsqueda de referencias a assets en el código; navegador, dev, 1280×800: inicio, jaula, PC y terminales (consola conectada con atajo de desarrollo); saldo PixelLab consultado.
+- Observado sin cambiar: la salida de los comandos del router no llega al registro de la terminal; `erase`/`reload` no piden confirmación; la ventana PuTTY no se puede abrir.
+- Limitaciones: diálogos de confirmación e interrupción no vistos en pantalla; pruebas automáticas no repetidas (sin cambios de código).
+
+## 2026-11-28 — Título «Let Me Network» y lote D de arte (rama `art-integration`)
+- Cambios: título visible y de pestaña; `docs/art/ui/make_chrome.py` genera 25 imágenes (marcos, pestañas, botones de terminal, iconos, iconos de cable, favicon, cursores); `copy-assets.mjs` lee también `nineslice_chrome.json`.
+- Pruebas: `python3 docs/art/ui/make_chrome.py` (comprueba paleta y nine-slice); revisión visual de la hoja de contacto; `npm run assets` (110 imágenes); `npm test` 60/60; `npm run build` correcto; navegador, dev: título nuevo en inicio.
+- Limitaciones: el lote D aún no se usa en la interfaz y falta la revisión de quien lleva el arte; los iconos de cable usan los colores actuales (decisión pendiente); repositorio y ruta publicada conservan «LetHimNetwork»; URL publicada sin probar.
+
+## 2026-11-28 — Integración de arte, etapa 4.5: barra del laboratorio (rama `art-integration`)
+- Cambios: barra superior, avisos y controles de la jaula con el lote D. Detalle: `docs/specs/13_BARRA_LAB_ARTE.md`.
+- Pruebas: `npm test` 61/61; `npm run build` correcto.
+- Navegador, dev, 1280×800 y 800×600: jaula y PC, selección con aviso, información de puerto, cambio de zoom, barra con botón Terminal; estilo del mensaje temporal comprobado con texto puesto desde la consola.
+- Limitaciones: `npm run preview`, Chrome de escritorio del equipo y URL publicada sin probar; atajos de teclado no repetidos.
+
+## 2026-11-28 — Integración de arte, etapa 6: terminales (rama `art-integration`)
+- Cambios: terminales de PC y router, campos IP, listas y diálogos con arte; ventanas en fila. Detalle: `docs/specs/14_TERMINALES_ARTE_ETAPA6.md`.
+- Pruebas: `npm test` 62/62; `npm run build` correcto.
+- Navegador, dev, 1440×800 y 1024×700 (consola conectada con atajo de desarrollo): `ipconfig`, lista de destinos de ping, modos USER, PRIVILEGED y CONFIG-ROUTER. Confirmación y aviso de interrupción vistos con elementos insertados a mano, porque la lógica no los muestra.
+- Observado sin cambiar: salida del router sin registrar; `show…` y `network` sin submenú ni lista; confirmación y PuTTY inalcanzables; claves duplicadas en destinos de ping.
+- Limitaciones: PuTTY sin ver; `npm run preview`, Chrome de escritorio del equipo y URL publicada sin probar.
+

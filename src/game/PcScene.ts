@@ -1,37 +1,51 @@
 /**
- * PcScene - PC cable view for LAB phase.
- * Shows one PC (NIC + USB) + its patch panel (24 ports).
- * Click on screen opens terminal.
+ * PcScene - PC desk view for LAB phase: monitor, the PC's NIC and USB, and its patch panel.
+ * Clicking the monitor opens the terminal. Cable rules and drawing live in BaseLabScene.
  */
 
-import Phaser from 'phaser';
-import { BaseLabScene, PortInfo } from './BaseLabScene';
-import { gameStore, dispatch } from '@app/store';
+import { BaseLabScene, JACK_SIZE, PLUM } from './BaseLabScene';
+import { addSprite } from './assets';
+import {
+  buildDeskPorts,
+  pcZoom,
+  PC_BOTTOM_ROOM,
+  PC_HEIGHT,
+  PC_PANEL,
+  PC_SCREEN,
+  PC_STRIP,
+  PC_WIDTH,
+  type DeskPort,
+} from './pcLayout';
+import { dispatch } from '@app/store';
 import { panelLetterOf } from '@core/scenario';
-import type { PhysicalAssignment, PcId } from '@core/types';
+import type { PcId } from '@core/types';
 
 // Phaser 4 type aliases - using any to avoid namespace issues
 type PhaserPointer = any;
 
+// Colours from docs/art/palette.hex
+const WALL = 0xfff8e7;
+const WALL_LOW = 0xf2e3c9;
+const DESK = 0xe8bd86;
+const SCREEN_BLUE = 0x2c5599;
+const METAL = 0xb8b4bc;
+
+/** Where the wall changes colour and the desk starts in the background art. */
+const WALL_LOW_Y = 71;
+const DESK_Y = 112;
+const MARGIN = 2000;
+
 export class PcScene extends BaseLabScene {
-  private lastActivePc: PcId | null = null;
+  private shownPc: PcId | null = null;
+  /** A half-made connection stays on the desk where it was started. */
+  private pendingByPc: Partial<Record<PcId, BaseLabScene['connectionMode']>> = {};
 
   constructor() {
     super('PcScene');
   }
 
-  create() {
-    super.create();
-    this.lastActivePc = this.state.activePc;
-  }
-
   update() {
-    // Rebuild static layout if activePc changed
-    if (this.state.activePc !== this.lastActivePc) {
-      this.lastActivePc = this.state.activePc;
-      this.dirty = true; // Will trigger full rebuild
-      this.staticLayoutBuilt = false;
-    }
+    if (this.state.activePc !== this.shownPc) this.dirty = true;
     super.update();
   }
 
@@ -39,135 +53,101 @@ export class PcScene extends BaseLabScene {
     return 'pc';
   }
 
+  /**
+   * Cables run above the panel and drop straight into the lower jack, so they do not
+   * cover the neighbouring jacks.
+   */
+  protected sagPoint(a: { x: number; y: number }, b: { x: number; y: number }) {
+    if (Math.abs(a.y - b.y) < JACK_SIZE) return super.sagPoint(a, b);
+    return { x: a.y > b.y ? a.x : b.x, y: (a.y + b.y) / 2 - 6 };
+  }
+
   protected buildStaticLayout() {
     const pa = this.state.physicalAssignment;
     if (!pa) return;
+    const pc = this.state.activePc;
 
-    const pc = this.state.activePc; // 'PC-1' | 'PC-2'
-    const pp = pc === 'PC-1' ? 'PP-1' : 'PP-2';
+    if (this.shownPc && this.shownPc !== pc) {
+      this.pendingByPc[this.shownPc] = this.connectionMode;
+      this.connectionMode = this.pendingByPc[pc] ?? null;
+    }
+    this.shownPc = pc;
+
+    const camera = this.cameras.main;
+    const zoom = pcZoom(this.scale.width, this.scale.height);
+    camera.setZoom(zoom);
+    camera.setRoundPixels(true);
+    camera.centerOn(PC_WIDTH / 2, PC_HEIGHT / 2 + PC_BOTTOM_ROOM / 2 / zoom);
+
+    this.drawDesk();
     const letter = panelLetterOf(pc, pa);
+    this.addLabel(PC_WIDTH / 2, 15, `${pc} · PARRILLA ${letter}`, 8, false);
+    this.drawScreen(pc);
 
-    const W = this.scale.width;
-    const H = this.scale.height;
+    for (const port of buildDeskPorts(pc, letter)) this.drawPort(port);
+  }
 
-    // 1) Screen area (large rectangle on left) - click opens terminal
-    const screen = {
-      x: W * 0.06,
-      y: H * 0.05,
-      w: W * 0.52,
-      h: H * 0.60,
-    };
+  private drawDesk() {
+    // Wall and desk colours continue past the art on wider or taller windows
+    const back = this.add.graphics().setDepth(-6);
+    for (const [color, from, to] of [
+      [WALL, -MARGIN, WALL_LOW_Y],
+      [WALL_LOW, WALL_LOW_Y, DESK_Y],
+      [DESK, DESK_Y, MARGIN],
+    ]) {
+      back.fillStyle(color, 1);
+      back.fillRect(-MARGIN, from, PC_WIDTH + 2 * MARGIN, to - from);
+    }
+    addSprite(this, 'backgrounds/pc_desk', 0, 0)?.setOrigin(0, 0).setDepth(-5);
 
-    // Screen background
-    this.addDeviceBox(screen.x, screen.y, screen.w, screen.h, '', 0x0d1117);
-    this.add.text(screen.x + screen.w / 2, screen.y + screen.h / 2 - 20, `${pc} — Pantalla`, {
-      fontSize: '18px',
-      color: '#00d9a5',
-      fontFamily: 'monospace',
-    }).setOrigin(0.5).setDepth(1);
-
-    this.add.text(screen.x + screen.w / 2, screen.y + screen.h / 2 + 20, 'Clic para abrir terminal', {
-      fontSize: '12px',
-      color: '#888',
-      fontFamily: 'monospace',
-    }).setOrigin(0.5).setDepth(1);
-
-    // Screen click zone for terminal
-    const screenZone = this.add.zone(screen.x + screen.w / 2, screen.y + screen.h / 2, screen.w, screen.h);
-    screenZone.setRectangleDropZone(screen.w, screen.h);
-    screenZone.setInteractive({ useHandCursor: true });
-    screenZone.on('pointerdown', (pointer: PhaserPointer) => {
-      if (pointer.leftButtonDown()) {
-        dispatch.openTerminal();
-      }
-    });
-
-    // 2) Port strip below screen: NIC (left) and USB (right)
-    const strip = {
-      x: screen.x,
-      y: screen.y + screen.h + H * 0.04,
-      w: screen.w,
-      h: H * 0.16,
-    };
-
-    // NIC port
-    this.addPort({
-      deviceId: pc,
-      portName: 'NIC',
-      portType: 'ethernet',
-      x: strip.x + strip.w * 0.25,
-      y: strip.y + strip.h / 2,
-    });
-
-    // NIC label
-    this.add.text(strip.x + strip.w * 0.25, strip.y - 20, 'NIC', {
-      fontSize: '12px',
-      color: '#00d9a5',
-      fontFamily: 'monospace',
-    }).setOrigin(0.5).setDepth(1);
-
-    // USB port
-    this.addPort({
-      deviceId: pc,
-      portName: 'USB',
-      portType: 'usb',
-      x: strip.x + strip.w * 0.65,
-      y: strip.y + strip.h / 2,
-    });
-
-    // USB label
-    this.add.text(strip.x + strip.w * 0.65, strip.y - 20, 'USB', {
-      fontSize: '12px',
-      color: '#00ffff',
-      fontFamily: 'monospace',
-    }).setOrigin(0.5).setDepth(1);
-
-    // 3) Patch panel on right side - DESK face
-    const panel = {
-      x: W * 0.66,
-      y: H * 0.05,
-      w: W * 0.30,
-      h: H * 0.70,
-    };
-
-    this.addDeviceBox(panel.x, panel.y, panel.w, panel.h, `PANEL ${letter}`, 0x666666);
-    this.add.text(panel.x + panel.w / 2, panel.y - 30, `PANEL ${letter} (${pc})`, {
-      fontSize: '14px',
-      color: '#fff',
-      fontFamily: 'monospace',
-    }).setOrigin(0.5).setDepth(1);
-
-    // 24 jacks (6 cols × 4 rows)
-    const cols = 6;
-    const rows = 4;
-    const spacingX = panel.w / (cols + 1);
-    const spacingY = panel.h / (rows + 1);
-    const startX = panel.x + spacingX;
-    const startY = panel.y + spacingY;
-
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const i = row * cols + col + 1;
-        if (i > 24) break;
-
-        const px = startX + col * spacingX;
-        const py = startY + row * spacingY;
-        const jackName = `${letter}${i}`;
-
-        this.addPort({
-          deviceId: pp,
-          portName: jackName,
-          portType: 'patch',
-          x: px,
-          y: py,
-        });
-
-        this.add.text(px, py - 16, jackName, {
-          fontSize: '9px',
-          color: '#aaa',
-          fontFamily: 'monospace',
-        }).setOrigin(0.5).setDepth(1);
+    for (const [key, area] of [
+      ['hardware/pc_port_strip', PC_STRIP],
+      ['hardware/patch_panel_desk', PC_PANEL],
+    ] as const) {
+      const sprite = addSprite(this, key, area.x, area.y);
+      if (sprite) {
+        sprite.setOrigin(0, 0).setDepth(0);
+      } else {
+        // Fallback when the image is missing
+        const g = this.add.graphics();
+        g.fillStyle(METAL, 1);
+        g.fillRect(area.x, area.y, area.w, area.h);
       }
     }
+  }
+
+  private drawScreen(pc: PcId) {
+    const { x, y, w, h } = PC_SCREEN;
+    if (!this.textures.exists('backgrounds/pc_desk')) {
+      this.add.graphics().fillStyle(SCREEN_BLUE, 1).fillRect(x, y, w, h);
+    }
+    this.addLabel(x + w / 2, y + h / 2 - 8, pc, 10, true);
+    this.addLabel(x + w / 2, y + h / 2 + 8, 'Clic para abrir terminal', 6, true);
+
+    const zone = this.add.zone(x + w / 2, y + h / 2, w, h);
+    zone.setInteractive({ useHandCursor: true });
+    zone.on('pointerdown', (pointer: PhaserPointer) => {
+      if (pointer.leftButtonDown()) dispatch.openTerminal();
+    });
+  }
+
+  private drawPort(port: DeskPort) {
+    const kind = port.portType === 'usb' ? 'usb' : port.portType === 'ethernet' ? 'nic' : null;
+    this.addPort({
+      deviceId: port.deviceId,
+      portName: port.portName,
+      portType: port.portType,
+      x: port.x,
+      y: port.y,
+      hit: 12,
+      sprites: kind
+        ? { selected: `hardware/pc_${kind}_selected`, occupied: `hardware/pc_${kind}_occupied` }
+        : undefined,
+    });
+    if (!this.textures.exists('hardware/patch_panel_desk')) {
+      this.add.graphics().fillStyle(PLUM, 1).fillRect(port.x - 5, port.y - 5, 10, 10);
+    }
+    // Tags stay readable above the cables
+    this.addLabel(port.label.x, port.label.y, port.label.text, 4, false).setDepth(5.5);
   }
 }
