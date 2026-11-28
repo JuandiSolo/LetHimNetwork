@@ -1,0 +1,513 @@
+/* ==========================================================================
+   PC and router terminals: pixel-art windows around real HTML text.
+   Frames are 2 screen px per art pixel, drawn with border-image-width so they
+   can be thicker than the space the content leaves for them. Image URLs come
+   from theme.ts. Colours: docs/art/palette.hex
+   ========================================================================== */
+
+.terminal-overlay,
+.router-terminal-overlay {
+  --plum: #3b2433;
+  --plum-soft: #5c3a4a;
+  --cream: #fff8e7;
+  --cream-shade: #f2e3c9;
+  --tan: #d4bfa6;
+  --night: #1f161d;
+  --mint: #a8e0b8;
+  --butter: #ffd964;
+  --sky: #8ccff0;
+  --grey: #b8b4bc;
+
+  background: var(--plum);
+  color: var(--plum);
+  font-family: var(--font-mono);
+}
+
+.terminal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+}
+
+/* Only used if the router terminal is shown on its own */
+.router-terminal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  padding: 12px;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .sprite {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* ---- Layout: IP settings, PC terminal, router terminal ---- */
+
+.terminal-container {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.terminal-ip-panel {
+  flex: 0 0 280px;
+  align-self: flex-start;
+}
+
+.terminal-main,
+.terminal-router-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 1100px) {
+  .terminal-container.three-panels { flex-wrap: wrap; align-content: flex-start; }
+  .terminal-container.three-panels .terminal-ip-panel { flex-basis: 100%; }
+  .terminal-container.three-panels .config-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .terminal-container.three-panels .terminal-main,
+  .terminal-container.three-panels .terminal-router-panel { flex-basis: 360px; height: 480px; }
+}
+
+@media (max-width: 700px) {
+  .terminal-container { flex-direction: column; flex-wrap: nowrap; }
+  .terminal-ip-panel,
+  .terminal-main,
+  .terminal-router-panel { flex: 0 0 auto; align-self: stretch; }
+  .terminal-container.three-panels .config-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- Windows ---- */
+
+:is(.terminal-overlay, .router-terminal-overlay)
+:is(.terminal-ip-panel, .terminal-main, .router-terminal) {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 10px 10px;
+  border-image-source: var(--ns-window_frame);
+  border-image-slice: var(--ns-window_frame-slice) fill;
+  border-image-width: var(--ns-window_frame-width-lab);
+  image-rendering: pixelated;
+}
+
+.router-terminal {
+  position: relative; /* anchors the value list and the confirmation */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.terminal-main { position: relative; }
+
+:is(.terminal-overlay, .router-terminal-overlay) .terminal-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 36px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+  color: var(--cream);
+}
+
+.header-left,
+.header-right,
+.terminal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .terminal-header h3 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--cream);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.router-badge { font-size: 15px; font-weight: 700; }
+
+.mode-badge,
+.iface-badge {
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--plum);
+  background: var(--butter);
+  border: 2px solid var(--plum);
+}
+
+.iface-badge { background: var(--sky); text-transform: none; }
+
+/* ---- IP settings ---- */
+
+.terminal-overlay .config-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
+.terminal-overlay .config-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.terminal-overlay .config-grid label span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--plum-soft);
+}
+
+.terminal-overlay .config-grid input {
+  width: 100%;
+  height: 40px;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--plum);
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px 8px;
+  border-radius: 0;
+  border-image-source: var(--ns-input_normal);
+  border-image-slice: var(--ns-input_normal-slice) fill;
+  border-image-width: var(--ns-input_normal-width-lab);
+}
+
+/* ---- Screen: the dark area with the terminal text ---- */
+
+.terminal-overlay .terminal {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: none;
+  border: 0;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .terminal-output {
+  flex: 1;
+  min-height: 140px;
+  padding: 4px 6px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--cream);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px;
+  border-image-source: var(--ns-screen_frame);
+  border-image-slice: var(--ns-screen_frame-slice) fill;
+  border-image-width: var(--ns-screen_frame-width-lab);
+  scrollbar-color: var(--plum-soft) var(--night);
+}
+
+.terminal-line,
+.output-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.output-line.awaiting-enter {
+  color: var(--mint);
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.prompt-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.prompt-line .prompt { color: var(--plum); }
+.press-enter { color: var(--plum-soft); }
+
+/* ---- Command buttons ---- */
+
+:is(.terminal-overlay, .router-terminal-overlay) .terminal-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  min-height: 38px;
+  padding: 0 6px 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cream);
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px 8px;
+  border-radius: 0;
+  border-image-source: var(--ns-key_normal);
+  border-image-slice: var(--ns-key_normal-slice) fill;
+  border-image-width: var(--ns-key_normal-width-lab);
+  cursor: pointer;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .menu-btn:hover:not(:disabled) {
+  color: var(--butter);
+  border-image-source: var(--ns-key_hover);
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .menu-btn:active:not(:disabled) {
+  border-image-source: var(--ns-key_pressed);
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .menu-btn:disabled {
+  color: var(--grey);
+  border-image-source: var(--ns-key_disabled);
+  cursor: not-allowed;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .menu-btn.help-btn {
+  min-width: 48px;
+}
+
+/* ---- Title bar and dialog buttons ---- */
+
+:is(.terminal-overlay, .router-terminal-overlay)
+:is(.term-btn, .btn-confirm, .putty-buttons button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 6px 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--plum);
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 4px 8px;
+  border-radius: 0;
+  border-image-source: var(--ns-tab_active);
+  border-image-slice: var(--ns-tab_active-slice) fill;
+  border-image-width: var(--ns-tab_active-width-lab);
+  cursor: pointer;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay)
+:is(.term-btn, .btn-confirm, .putty-buttons button):hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .term-btn:disabled {
+  filter: grayscale(1) brightness(0.75);
+  cursor: not-allowed;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .term-close {
+  padding: 0;
+  width: 32px;
+  border: 0;
+  border-image-source: none;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) button:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: -1px;
+}
+
+/* ---- Warning banner, value list, confirmation, PuTTY ---- */
+
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--plum);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px;
+  border-image-source: var(--ns-toast_warning);
+  border-image-slice: var(--ns-toast_warning-slice) fill;
+  border-image-width: var(--ns-toast_warning-width-lab);
+}
+
+.value-selector,
+.confirm-dialog {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  max-height: calc(100% - 64px);
+  transform: translateX(-50%);
+  font-weight: 400;
+  color: var(--plum);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 14px;
+  border-image-source: var(--ns-dialog_box);
+  border-image-slice: var(--ns-dialog_box-slice) fill;
+  border-image-width: var(--ns-dialog_box-width-lab);
+}
+
+.selector-header {
+  padding: 2px 4px 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.selector-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--tan) var(--cream);
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .selector-item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 34px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: left;
+  color: var(--plum);
+  background: var(--cream);
+  border: 2px solid var(--tan);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) .selector-item:is(:hover, :focus-visible) {
+  background: var(--butter);
+  border-color: var(--plum);
+}
+
+.item-value { font-weight: 700; }
+.item-desc { font-size: 11px; color: var(--plum-soft); }
+
+.confirm-dialog p {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.confirm-buttons,
+.putty-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+:is(.terminal-overlay, .router-terminal-overlay) :is(.btn-cancel, .putty-buttons button + button) {
+  height: 32px;
+  padding: 0 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--plum);
+  background: var(--cream-shade);
+  border: 2px solid var(--plum);
+  border-image-source: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.putty-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(31 22 29 / 75%);
+}
+
+.putty-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, 92vw);
+  color: var(--plum);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 14px 14px;
+  border-image-source: var(--ns-window_frame);
+  border-image-slice: var(--ns-window_frame-slice) fill;
+  border-image-width: var(--ns-window_frame-width-lab);
+}
+
+.putty-dialog h3 {
+  height: 36px;
+  font-size: 14px;
+  line-height: 36px;
+  color: var(--cream);
+}
+
+.putty-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.putty-field input {
+  width: 100px;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  color: var(--plum);
+  background: var(--cream);
+  border: 2px solid var(--plum);
+}
+
+.putty-field input:read-only {
+  background: var(--cream-shade);
+  border-color: var(--tan);
+}

@@ -4,6 +4,7 @@
  */
 
 import { useGameStore, dispatch } from '@app/store';
+import { Character, Sprite } from './ScreenArt';
 
 export function TopologySelector(): React.ReactElement | null {
   const phase = useGameStore(s => s.phase);
@@ -16,16 +17,18 @@ export function TopologySelector(): React.ReactElement | null {
   };
 
   return (
-    <div className="topology-selector">
-      <div className="selector-card">
-        <h2>Seleccionar Topología y Protocolo</h2>
+    <div className="screen screen-topology">
+      <div className="stage">
+      <Character asset="characters/sofi" />
+      <div className="pixel-frame selector-card">
+        <h2 className="title-tag">Seleccionar Topología y Protocolo</h2>
 
         <div className="topology-option selected">
           <div className="topology-info">
             <h3>Topología 1 - IPv4</h3>
             <p>3 routers, 2 PCs, 1 switch compartido, RIPv1</p>
           </div>
-          <span className="badge">Disponible</span>
+          <span className="badge"><Sprite asset="ui/icon_check" scale={2} />Disponible</span>
         </div>
 
         <div className="topology-option disabled">
@@ -33,7 +36,7 @@ export function TopologySelector(): React.ReactElement | null {
             <h3>Topología 2 - IPv6</h3>
             <p>Fase 2 - No disponible</p>
           </div>
-          <span className="badge disabled">Bloqueado</span>
+          <span className="badge disabled"><Sprite asset="ui/icon_lock" scale={2} />Bloqueado</span>
         </div>
 
         <div className="topology-option disabled">
@@ -41,7 +44,7 @@ export function TopologySelector(): React.ReactElement | null {
             <h3>Topología 3 - BGP</h3>
             <p>Fase 3 - No disponible</p>
           </div>
-          <span className="badge disabled">Bloqueado</span>
+          <span className="badge disabled"><Sprite asset="ui/icon_lock" scale={2} />Bloqueado</span>
         </div>
 
         {addressPlan && (
@@ -60,6 +63,7 @@ export function TopologySelector(): React.ReactElement | null {
         <button className="btn-primary btn-large" onClick={handleStart}>
           Continuar al Miniquiz
         </button>
+      </div>
       </div>
     </div>
   );

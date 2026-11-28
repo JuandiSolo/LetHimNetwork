@@ -1,0 +1,1036 @@
+{
+  "assets": {
+    "router_2900": {
+      "image": "router_2900.png",
+      "size": {
+        "w": 304,
+        "h": 48
+      },
+      "portSize": {
+        "w": 12,
+        "h": 12
+      },
+      "pitch": 12,
+      "ports": [
+        {
+          "id": "G0/0",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 232,
+            "y": 8
+          },
+          "center": {
+            "x": 238,
+            "y": 14
+          }
+        },
+        {
+          "id": "G0/1",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 244,
+            "y": 8
+          },
+          "center": {
+            "x": 250,
+            "y": 14
+          }
+        },
+        {
+          "id": "Console",
+          "kind": "console",
+          "topLeft": {
+            "x": 266,
+            "y": 8
+          },
+          "center": {
+            "x": 272,
+            "y": 14
+          }
+        }
+      ]
+    },
+    "router_2800": {
+      "image": "router_2800.png",
+      "size": {
+        "w": 304,
+        "h": 28
+      },
+      "portSize": {
+        "w": 12,
+        "h": 12
+      },
+      "pitch": 12,
+      "ports": [
+        {
+          "id": "F0/0",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 40,
+            "y": 10
+          },
+          "center": {
+            "x": 46,
+            "y": 16
+          }
+        },
+        {
+          "id": "F0/1",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 52,
+            "y": 10
+          },
+          "center": {
+            "x": 58,
+            "y": 16
+          }
+        },
+        {
+          "id": "Console",
+          "kind": "console",
+          "topLeft": {
+            "x": 74,
+            "y": 10
+          },
+          "center": {
+            "x": 80,
+            "y": 16
+          }
+        }
+      ]
+    },
+    "switch": {
+      "image": "switch_24.png",
+      "size": {
+        "w": 304,
+        "h": 40
+      },
+      "portSize": {
+        "w": 12,
+        "h": 12
+      },
+      "pitch": 12,
+      "ports": [
+        {
+          "id": "Eth1",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 152,
+            "y": 6
+          },
+          "center": {
+            "x": 158,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth2",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 152,
+            "y": 22
+          },
+          "center": {
+            "x": 158,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth3",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 164,
+            "y": 6
+          },
+          "center": {
+            "x": 170,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth4",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 164,
+            "y": 22
+          },
+          "center": {
+            "x": 170,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth5",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 176,
+            "y": 6
+          },
+          "center": {
+            "x": 182,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth6",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 176,
+            "y": 22
+          },
+          "center": {
+            "x": 182,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth7",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 188,
+            "y": 6
+          },
+          "center": {
+            "x": 194,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth8",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 188,
+            "y": 22
+          },
+          "center": {
+            "x": 194,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth9",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 200,
+            "y": 6
+          },
+          "center": {
+            "x": 206,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth10",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 200,
+            "y": 22
+          },
+          "center": {
+            "x": 206,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth11",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 212,
+            "y": 6
+          },
+          "center": {
+            "x": 218,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth12",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 212,
+            "y": 22
+          },
+          "center": {
+            "x": 218,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth13",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 224,
+            "y": 6
+          },
+          "center": {
+            "x": 230,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth14",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 224,
+            "y": 22
+          },
+          "center": {
+            "x": 230,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth15",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 236,
+            "y": 6
+          },
+          "center": {
+            "x": 242,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth16",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 236,
+            "y": 22
+          },
+          "center": {
+            "x": 242,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth17",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 248,
+            "y": 6
+          },
+          "center": {
+            "x": 254,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth18",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 248,
+            "y": 22
+          },
+          "center": {
+            "x": 254,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth19",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 260,
+            "y": 6
+          },
+          "center": {
+            "x": 266,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth20",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 260,
+            "y": 22
+          },
+          "center": {
+            "x": 266,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth21",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 272,
+            "y": 6
+          },
+          "center": {
+            "x": 278,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth22",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 272,
+            "y": 22
+          },
+          "center": {
+            "x": 278,
+            "y": 28
+          }
+        },
+        {
+          "id": "Eth23",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 284,
+            "y": 6
+          },
+          "center": {
+            "x": 290,
+            "y": 12
+          }
+        },
+        {
+          "id": "Eth24",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 284,
+            "y": 22
+          },
+          "center": {
+            "x": 290,
+            "y": 28
+          }
+        }
+      ]
+    },
+    "patch_panel_cage": {
+      "image": "patch_panel_cage.png",
+      "size": {
+        "w": 304,
+        "h": 32
+      },
+      "portSize": {
+        "w": 12,
+        "h": 12
+      },
+      "pitch": 12,
+      "ports": [
+        {
+          "id": 1,
+          "topLeft": {
+            "x": 8,
+            "y": 16
+          },
+          "center": {
+            "x": 14,
+            "y": 22
+          }
+        },
+        {
+          "id": 2,
+          "topLeft": {
+            "x": 20,
+            "y": 16
+          },
+          "center": {
+            "x": 26,
+            "y": 22
+          }
+        },
+        {
+          "id": 3,
+          "topLeft": {
+            "x": 32,
+            "y": 16
+          },
+          "center": {
+            "x": 38,
+            "y": 22
+          }
+        },
+        {
+          "id": 4,
+          "topLeft": {
+            "x": 44,
+            "y": 16
+          },
+          "center": {
+            "x": 50,
+            "y": 22
+          }
+        },
+        {
+          "id": 5,
+          "topLeft": {
+            "x": 56,
+            "y": 16
+          },
+          "center": {
+            "x": 62,
+            "y": 22
+          }
+        },
+        {
+          "id": 6,
+          "topLeft": {
+            "x": 68,
+            "y": 16
+          },
+          "center": {
+            "x": 74,
+            "y": 22
+          }
+        },
+        {
+          "id": 7,
+          "topLeft": {
+            "x": 80,
+            "y": 16
+          },
+          "center": {
+            "x": 86,
+            "y": 22
+          }
+        },
+        {
+          "id": 8,
+          "topLeft": {
+            "x": 92,
+            "y": 16
+          },
+          "center": {
+            "x": 98,
+            "y": 22
+          }
+        },
+        {
+          "id": 9,
+          "topLeft": {
+            "x": 104,
+            "y": 16
+          },
+          "center": {
+            "x": 110,
+            "y": 22
+          }
+        },
+        {
+          "id": 10,
+          "topLeft": {
+            "x": 116,
+            "y": 16
+          },
+          "center": {
+            "x": 122,
+            "y": 22
+          }
+        },
+        {
+          "id": 11,
+          "topLeft": {
+            "x": 128,
+            "y": 16
+          },
+          "center": {
+            "x": 134,
+            "y": 22
+          }
+        },
+        {
+          "id": 12,
+          "topLeft": {
+            "x": 140,
+            "y": 16
+          },
+          "center": {
+            "x": 146,
+            "y": 22
+          }
+        },
+        {
+          "id": 13,
+          "topLeft": {
+            "x": 152,
+            "y": 16
+          },
+          "center": {
+            "x": 158,
+            "y": 22
+          }
+        },
+        {
+          "id": 14,
+          "topLeft": {
+            "x": 164,
+            "y": 16
+          },
+          "center": {
+            "x": 170,
+            "y": 22
+          }
+        },
+        {
+          "id": 15,
+          "topLeft": {
+            "x": 176,
+            "y": 16
+          },
+          "center": {
+            "x": 182,
+            "y": 22
+          }
+        },
+        {
+          "id": 16,
+          "topLeft": {
+            "x": 188,
+            "y": 16
+          },
+          "center": {
+            "x": 194,
+            "y": 22
+          }
+        },
+        {
+          "id": 17,
+          "topLeft": {
+            "x": 200,
+            "y": 16
+          },
+          "center": {
+            "x": 206,
+            "y": 22
+          }
+        },
+        {
+          "id": 18,
+          "topLeft": {
+            "x": 212,
+            "y": 16
+          },
+          "center": {
+            "x": 218,
+            "y": 22
+          }
+        },
+        {
+          "id": 19,
+          "topLeft": {
+            "x": 224,
+            "y": 16
+          },
+          "center": {
+            "x": 230,
+            "y": 22
+          }
+        },
+        {
+          "id": 20,
+          "topLeft": {
+            "x": 236,
+            "y": 16
+          },
+          "center": {
+            "x": 242,
+            "y": 22
+          }
+        },
+        {
+          "id": 21,
+          "topLeft": {
+            "x": 248,
+            "y": 16
+          },
+          "center": {
+            "x": 254,
+            "y": 22
+          }
+        },
+        {
+          "id": 22,
+          "topLeft": {
+            "x": 260,
+            "y": 16
+          },
+          "center": {
+            "x": 266,
+            "y": 22
+          }
+        },
+        {
+          "id": 23,
+          "topLeft": {
+            "x": 272,
+            "y": 16
+          },
+          "center": {
+            "x": 278,
+            "y": 22
+          }
+        },
+        {
+          "id": 24,
+          "topLeft": {
+            "x": 284,
+            "y": 16
+          },
+          "center": {
+            "x": 290,
+            "y": 22
+          }
+        }
+      ]
+    },
+    "patch_panel_desk": {
+      "image": "patch_panel_desk.png",
+      "size": {
+        "w": 304,
+        "h": 48
+      },
+      "portSize": {
+        "w": 12,
+        "h": 12
+      },
+      "pitch": 12,
+      "ports": [
+        {
+          "id": 1,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 8,
+            "y": 26
+          },
+          "center": {
+            "x": 14,
+            "y": 32
+          }
+        },
+        {
+          "id": 2,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 20,
+            "y": 26
+          },
+          "center": {
+            "x": 26,
+            "y": 32
+          }
+        },
+        {
+          "id": 3,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 32,
+            "y": 26
+          },
+          "center": {
+            "x": 38,
+            "y": 32
+          }
+        },
+        {
+          "id": 4,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 44,
+            "y": 26
+          },
+          "center": {
+            "x": 50,
+            "y": 32
+          }
+        },
+        {
+          "id": 5,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 56,
+            "y": 26
+          },
+          "center": {
+            "x": 62,
+            "y": 32
+          }
+        },
+        {
+          "id": 6,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 68,
+            "y": 26
+          },
+          "center": {
+            "x": 74,
+            "y": 32
+          }
+        },
+        {
+          "id": 7,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 80,
+            "y": 26
+          },
+          "center": {
+            "x": 86,
+            "y": 32
+          }
+        },
+        {
+          "id": 8,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 92,
+            "y": 26
+          },
+          "center": {
+            "x": 98,
+            "y": 32
+          }
+        },
+        {
+          "id": 9,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 104,
+            "y": 26
+          },
+          "center": {
+            "x": 110,
+            "y": 32
+          }
+        },
+        {
+          "id": 10,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 116,
+            "y": 26
+          },
+          "center": {
+            "x": 122,
+            "y": 32
+          }
+        },
+        {
+          "id": 11,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 128,
+            "y": 26
+          },
+          "center": {
+            "x": 134,
+            "y": 32
+          }
+        },
+        {
+          "id": 12,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 140,
+            "y": 26
+          },
+          "center": {
+            "x": 146,
+            "y": 32
+          }
+        },
+        {
+          "id": 13,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 152,
+            "y": 26
+          },
+          "center": {
+            "x": 158,
+            "y": 32
+          }
+        },
+        {
+          "id": 14,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 164,
+            "y": 26
+          },
+          "center": {
+            "x": 170,
+            "y": 32
+          }
+        },
+        {
+          "id": 15,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 176,
+            "y": 26
+          },
+          "center": {
+            "x": 182,
+            "y": 32
+          }
+        },
+        {
+          "id": 16,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 188,
+            "y": 26
+          },
+          "center": {
+            "x": 194,
+            "y": 32
+          }
+        },
+        {
+          "id": 17,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 200,
+            "y": 26
+          },
+          "center": {
+            "x": 206,
+            "y": 32
+          }
+        },
+        {
+          "id": 18,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 212,
+            "y": 26
+          },
+          "center": {
+            "x": 218,
+            "y": 32
+          }
+        },
+        {
+          "id": 19,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 224,
+            "y": 26
+          },
+          "center": {
+            "x": 230,
+            "y": 32
+          }
+        },
+        {
+          "id": 20,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 236,
+            "y": 26
+          },
+          "center": {
+            "x": 242,
+            "y": 32
+          }
+        },
+        {
+          "id": 21,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 248,
+            "y": 26
+          },
+          "center": {
+            "x": 254,
+            "y": 32
+          }
+        },
+        {
+          "id": 22,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 260,
+            "y": 26
+          },
+          "center": {
+            "x": 266,
+            "y": 32
+          }
+        },
+        {
+          "id": 23,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 272,
+            "y": 26
+          },
+          "center": {
+            "x": 278,
+            "y": 32
+          }
+        },
+        {
+          "id": 24,
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 284,
+            "y": 26
+          },
+          "center": {
+            "x": 290,
+            "y": 32
+          }
+        }
+      ]
+    },
+    "pc_port_strip": {
+      "image": "pc_port_strip.png",
+      "size": {
+        "w": 96,
+        "h": 32
+      },
+      "portSize": {
+        "w": 12,
+        "h": 12
+      },
+      "pitch": null,
+      "ports": [
+        {
+          "id": "NIC",
+          "kind": "ethernet",
+          "topLeft": {
+            "x": 22,
+            "y": 15
+          },
+          "center": {
+            "x": 28,
+            "y": 21
+          }
+        },
+        {
+          "id": "USB",
+          "kind": "usb",
+          "topLeft": {
+            "x": 62,
+            "y": 15
+          },
+          "center": {
+            "x": 68,
+            "y": 21
+          }
+        }
+      ],
+      "states": {
+        "NIC": {
+          "empty": "pc_nic_empty.png",
+          "selected": "pc_nic_selected.png",
+          "occupied": "pc_nic_occupied.png"
+        },
+        "USB": {
+          "empty": "pc_usb_empty.png",
+          "selected": "pc_usb_selected.png",
+          "occupied": "pc_usb_occupied.png"
+        }
+      }
+    }
+  }
+}

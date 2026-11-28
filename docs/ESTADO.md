@@ -165,3 +165,73 @@
 **Próximo paso (H0 cierre formal):**
 - Pedir a Gabriel URL/slug real de GitHub Pages para configurar `base` en vite.config.ts
 - Deploy a Pages para validación final
+
+## 2026-11-26 — Borradores de arte (PixelLab)
+- Prueba: 40 generaciones `create_image_pixflux`; saldo final 0/40 (`get_balance`).
+- Resultado: borradores en `docs/art/drafts/` (menú, personajes, fondos, cables, cuadernos, iconos). Notas: `docs/art/drafts/NOTES_overnight_v1.md`.
+- Limitaciones: requieren retoques manuales; sin integrar al juego; no revisados todavía como finales; confirmar color de cable directo/cruzado.
+
+## 2026-11-27 — Integración de arte, etapas 0–1 (rama `art-integration`)
+- Base (tras `npm ci`): `npm test` 43/43; `npm run build` correcto.
+- Nuevo: `npm run assets` copia 85 imágenes a `public/assets/` y genera `src/assets/manifest.generated.ts` (los PNG en carpetas `final/` tienen prioridad). Carga en Phaser (`src/game/assets.ts`) y primer sprite (`switch_mini`) en la jaula, provisional.
+- Resultado: `npm test` 47/47; `npm run build` correcto; en navegador, `switch_mini.png` responde 200 y se ve en dev (:5173) y en `npm run preview` (:4173).
+- Limitaciones: el resto del juego sigue con mocks; URL publicada de Pages no probada; en dev se saltó el quiz mediante el store; permisos de arte basado en fotos pendientes; `npm ci` reporta 6 vulnerabilidades sin revisar.
+
+## 2026-11-28 — Integración de arte, etapa 3: jaula (rama `art-integration`)
+- Cambios: switch de 24 puertos; rack con sprites; zoom entero y desplazamiento por posiciones; correcciones en `BaseLabScene`. Detalle: `docs/specs/10_JAULA_ARTE_ETAPA3.md`.
+- Pruebas: `npm test` 53/53; `npm run build` correcto.
+- Navegador, dev (:5173): conectar toma→switch; selección conservada al desplazar y cambiar zoom; consola USB + directo detecta R1 (COM5); cable sin asentar (forzado por el store) se ve discontinuo y apagado; retirar por la luz y por el puerto; routers 2800 y 2900; 1024×768 y 1440×820; la terminal cubre los controles; sin duplicarlos al alternar vistas.
+- Navegador, `npm run preview` (:4173): recorrido por la interfaz X/Y→topología→quiz→herramientas→jaula; `switch_24.png` 200; sin errores de consola.
+- Limitaciones: rueda del ratón no probada (sí botones y flecha ↓); Chrome de escritorio del equipo y URL publicada sin probar; vista de PC sin arte; sprites en borrador; pendiente revisión de Gabriel.
+- Observado, no cambiado: la pregunta del quiz sobre la métrica máxima de RIPv1 marca 16 como correcta; las specs indican 15 como máximo alcanzable.
+
+## 2026-11-28 — Integración de arte, etapa 2: pantallas (rama `art-integration`)
+- Cambios: inicio, topología, miniquiz e inventario con fondos, marcos, figuras y fuente de píxel en títulos y botones. Detalle: `docs/specs/11_PANTALLAS_ARTE_ETAPA2.md`.
+- Pruebas: `npm test` 55/55; `npm run build` correcto.
+- Navegador, dev, 1440×820 y 800×600: formulario por teclado, fallo y reintento del quiz con estados, inventario.
+- Navegador, `npm run preview`, 800×600: error de X/Y, envío con Enter, paso al quiz y selección de respuesta por teclado, recorrido hasta la jaula; sin recursos 4xx ni errores de consola.
+- Limitaciones: Chrome de escritorio del equipo y URL publicada sin probar; fondos con escala no entera; la fuente requiere conexión; permisos de arte pendientes.
+
+## 2026-11-28 — Integración de arte, etapa 4: vista de PC (rama `art-integration`)
+- Cambios: escritorio con sprites; dibujo de cables compartido con la jaula; la selección a medias ya no pasa de un PC al otro. Detalle: `docs/specs/12_VISTA_PC_ARTE_ETAPA4.md`.
+- Pruebas: `npm test` 60/60; `npm run build` correcto.
+- Navegador, dev, 1024×768 y 1440×820: PC-1 NIC→F1 y USB→F5; PC-2 NIC→G24 y retirada con clic derecho; selección oculta en PC-2 y recuperada en PC-1; consola F5→R1 detectada (PC-1, COM5); el monitor abre la terminal con R1; jaula revisada tras el cambio compartido.
+- Navegador, `npm run preview`, 1024×768: recorrido por la interfaz hasta el escritorio; sin recursos 4xx ni errores de consola.
+- Limitaciones: Chrome de escritorio del equipo y URL publicada sin probar; ventanas de menos de 320 px recortan el panel; sprites en borrador.
+
+## 2026-11-28 — Revisión de arte y componentes que faltan
+- Cambios: solo documentación, `docs/PLAN_ASSETS_FALTANTES.md` (propuesta). No se generó arte ni se cambió el juego.
+- Pruebas: búsqueda de referencias a assets en el código; navegador, dev, 1280×800: inicio, jaula, PC y terminales (consola conectada con atajo de desarrollo); saldo PixelLab consultado.
+- Observado sin cambiar: la salida de los comandos del router no llega al registro de la terminal; `erase`/`reload` no piden confirmación; la ventana PuTTY no se puede abrir.
+- Limitaciones: diálogos de confirmación e interrupción no vistos en pantalla; pruebas automáticas no repetidas (sin cambios de código).
+
+## 2026-11-28 — Título «Let Me Network» y lote D de arte (rama `art-integration`)
+- Cambios: título visible y de pestaña; `docs/art/ui/make_chrome.py` genera 25 imágenes (marcos, pestañas, botones de terminal, iconos, iconos de cable, favicon, cursores); `copy-assets.mjs` lee también `nineslice_chrome.json`.
+- Pruebas: `python3 docs/art/ui/make_chrome.py` (comprueba paleta y nine-slice); revisión visual de la hoja de contacto; `npm run assets` (110 imágenes); `npm test` 60/60; `npm run build` correcto; navegador, dev: título nuevo en inicio.
+- Limitaciones: el lote D aún no se usa en la interfaz y falta la revisión de quien lleva el arte; los iconos de cable usan los colores actuales (decisión pendiente); repositorio y ruta publicada conservan «LetHimNetwork»; URL publicada sin probar.
+
+## 2026-11-28 — Integración de arte, etapa 4.5: barra del laboratorio (rama `art-integration`)
+- Cambios: barra superior, avisos y controles de la jaula con el lote D. Detalle: `docs/specs/13_BARRA_LAB_ARTE.md`.
+- Pruebas: `npm test` 61/61; `npm run build` correcto.
+- Navegador, dev, 1280×800 y 800×600: jaula y PC, selección con aviso, información de puerto, cambio de zoom, barra con botón Terminal; estilo del mensaje temporal comprobado con texto puesto desde la consola.
+- Limitaciones: `npm run preview`, Chrome de escritorio del equipo y URL publicada sin probar; atajos de teclado no repetidos.
+
+## 2026-11-28 — Integración de arte, etapa 6: terminales (rama `art-integration`)
+- Cambios: terminales de PC y router, campos IP, listas y diálogos con arte; ventanas en fila. Detalle: `docs/specs/14_TERMINALES_ARTE_ETAPA6.md`.
+- Pruebas: `npm test` 62/62; `npm run build` correcto.
+- Navegador, dev, 1440×800 y 1024×700 (consola conectada con atajo de desarrollo): `ipconfig`, lista de destinos de ping, modos USER, PRIVILEGED y CONFIG-ROUTER. Confirmación y aviso de interrupción vistos con elementos insertados a mano, porque la lógica no los muestra.
+- Observado sin cambiar: salida del router sin registrar; `show…` y `network` sin submenú ni lista; confirmación y PuTTY inalcanzables; claves duplicadas en destinos de ping.
+- Limitaciones: PuTTY sin ver; `npm run preview`, Chrome de escritorio del equipo y URL publicada sin probar.
+
+## 2026-11-28 — Colores de cable según el arte (rama `art-integration`)
+- Cambios: directo rojo, cruzado azul, consola USB celeste, en cables, enchufes, línea guía, marca del otro lado, iconos e inventario.
+- Pruebas: generadores de arte y `npm run assets` (116 imágenes); `npx vitest run tests/`; `npm run build` correcto.
+- Navegador, dev, 1280×800: directo en jaula y en PC-1, USB en PC-1, dos cruzados entre routers, línea guía cruzada; sin errores de consola.
+- Limitaciones: el enchufe rojo contrasta poco con la toma roja; inventario no revisado en pantalla; `npm run preview`, Chrome del equipo y URL publicada sin probar. Sin commit.
+
+## 2026-11-28 — Luz de enlace sin tapar puertos (rama `art-integration`)
+- Cambios: la luz se coloca en el centro del cable solo si no tapa una toma, un enchufe o su etiqueta; si no, en el hueco con más espacio.
+- Pruebas: `tests/cableLight.test.ts`; `npx vitest run tests/` 71/71; `npm run build` correcto.
+- Navegador, dev, 1280×800: dos cruzados entre routers; las luces quedan en los huecos entre equipos.
+- Limitaciones: retirada con clic derecho sobre la nueva posición no repetida en navegador; la línea del cable sigue pasando sobre algunas etiquetas. Sin commit.
+

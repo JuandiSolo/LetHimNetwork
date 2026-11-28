@@ -1,0 +1,334 @@
+/* ==========================================================================
+   Themed screens (home, topology, quiz, tools). Pixel art frames and backgrounds.
+   Everything is scoped to .screen so the lab and terminals are not affected.
+   Image URLs and nine-slice sizes come from theme.ts. Colours: docs/art/palette.hex
+   ========================================================================== */
+
+.screen {
+  --plum: #3b2433;
+  --plum-soft: #5c3a4a;
+  --cream: #fff8e7;
+  --cream-shade: #f2e3c9;
+  --tan: #d4bfa6;
+  --tomato-dark: #8a2a3f;
+  --mint: #a8e0b8;
+  --mint-dark: #347a6a;
+  --blue: #2c5599;
+  --font-pixel: 'Pixelify Sans', var(--font-mono);
+
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  padding: 0 16px;
+  color: var(--plum);
+  background-color: var(--tan);
+  background-position: center;
+  background-size: cover;
+  background-attachment: local;
+  image-rendering: pixelated;
+}
+
+.screen-home { background-image: var(--bg-menu); }
+.screen-topology { background-image: var(--bg-entrance); }
+.screen-quiz { background-image: var(--bg-whiteboard); }
+.screen-tools { background-image: var(--bg-table_top); }
+
+/* The stage fills the screen, and grows (scrolls) when the card is taller */
+.screen .stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100%;
+}
+
+.screen .sprite {
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+.screen .character {
+  flex-shrink: 0;
+  width: 288px;
+  height: 384px;
+  align-self: flex-end; /* Waist-up art: it must sit on the bottom edge */
+  position: sticky;
+  bottom: 0;
+}
+
+@media (max-width: 1180px), (max-height: 600px) {
+  .screen .character { width: 192px; height: 256px; }
+}
+
+@media (max-width: 860px) {
+  .screen .character { display: none; }
+}
+
+/* ---- Frames ---- */
+
+.screen .pixel-frame,
+.screen .title-tag,
+.screen .btn-primary,
+.screen .btn-secondary,
+.screen .form-group input,
+.screen .option {
+  border-style: solid;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-image-repeat: stretch;
+}
+
+.screen .pixel-frame {
+  flex: 0 1 560px;
+  max-width: 560px;
+  min-width: 0;
+  margin: 16px 0;
+  border-width: 24px;
+  border-image-source: var(--ns-panel);
+  border-image-slice: var(--ns-panel-slice) fill;
+  border-image-width: var(--ns-panel-width);
+  padding: 4px 12px;
+}
+
+.screen .quiz-card { flex-basis: 760px; max-width: 760px; }
+
+.screen .title-tag {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  padding: 0 12px;
+  border-width: 12px 24px 9px;
+  border-image-source: var(--ns-name_tag);
+  border-image-slice: var(--ns-name_tag-slice) fill;
+  border-image-width: var(--ns-name_tag-width);
+  color: var(--cream);
+  font-family: var(--font-pixel);
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* ---- Text ---- */
+
+.screen h1 { font-size: 2.25rem; }
+.screen h2 { font-size: 1.6rem; }
+/* The pixel font is kept to titles and buttons: its digits are hard to tell apart
+   at small sizes, and addresses must be unambiguous */
+.screen h3,
+.screen h4 { color: var(--tomato-dark); }
+.screen .subtitle,
+.screen .note,
+.screen .quiz-note,
+.screen .tools-note { color: var(--plum-soft); }
+.screen .subtitle { margin-bottom: 16px; font-family: var(--font-mono); font-size: 0.95rem; }
+.screen .note { margin-top: 12px; }
+.screen .quiz-note,
+.screen .tools-note { margin-bottom: 16px; }
+
+/* ---- Buttons ---- */
+
+.screen .btn-primary,
+.screen .btn-secondary {
+  display: block;
+  margin: 0 auto;
+  min-height: 48px;
+  padding: 0 12px;
+  border-width: 9px 18px;
+  border-image-source: var(--ns-button_normal);
+  border-image-slice: var(--ns-button_normal-slice) fill;
+  border-image-width: var(--ns-button_normal-width);
+  color: var(--cream);
+  font-family: var(--font-pixel);
+  font-size: 1.25rem;
+  text-shadow: 2px 2px 0 var(--plum);
+  transform: none;
+  transition: none;
+}
+
+.screen .btn-large { width: 100%; }
+
+.screen .btn-primary:hover:not(:disabled),
+.screen .btn-secondary:hover:not(:disabled) {
+  border-image-source: var(--ns-button_hover);
+  color: var(--cream);
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.screen .btn-primary:active:not(:disabled),
+.screen .btn-secondary:active:not(:disabled) {
+  border-image-source: var(--ns-button_pressed);
+}
+
+.screen .btn-primary:disabled {
+  border-image-source: var(--ns-button_disabled);
+  color: var(--plum);
+  text-shadow: none;
+  opacity: 1;
+}
+
+.screen button:focus-visible,
+.screen .option:has(input:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---- Home form ---- */
+
+.screen .xy-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.screen .form-group { margin-bottom: 12px; }
+.screen .form-group label { color: var(--plum); font-weight: 700; margin-bottom: 4px; }
+
+.screen .form-group input {
+  min-height: 48px;
+  padding: 0 4px;
+  border-width: 9px 12px;
+  border-image-source: var(--ns-input_normal);
+  border-image-slice: var(--ns-input_normal-slice) fill;
+  border-image-width: var(--ns-input_normal-width);
+  color: var(--plum);
+}
+
+.screen .form-group input::placeholder { color: var(--plum-soft); opacity: 0.7; }
+
+.screen .form-group input[aria-invalid='true'] {
+  border-image-source: var(--ns-input_error);
+  padding-right: 28px;
+}
+
+.screen .form-group input:focus {
+  border-image-source: var(--ns-input_focused);
+  box-shadow: none;
+}
+
+.screen .errors { background: #ffb3b8; border: 3px solid var(--plum); border-radius: 0; margin-bottom: 12px; }
+.screen .error { color: var(--plum); }
+
+.screen .preview,
+.screen .address-summary {
+  background: var(--cream-shade);
+  border: 3px solid var(--plum);
+  border-radius: 0;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.screen .preview h3,
+.screen .address-summary h4 { margin-bottom: 6px; }
+
+.screen .preview-grid,
+.screen .summary-grid { gap: 4px; font-size: 0.8rem; line-height: 1.4; }
+
+.screen .preview-grid div,
+.screen .summary-grid span {
+  padding: 3px 8px;
+  background: var(--cream);
+  border: 0;
+  border-radius: 0;
+}
+
+/* ---- Topology ---- */
+
+.screen .topology-option {
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--cream-shade);
+  border: 3px solid var(--plum);
+  border-radius: 0;
+}
+
+.screen .topology-option.selected { background: var(--mint); }
+.screen .topology-option.disabled { opacity: 1; background: var(--tan); }
+.screen .topology-info { flex: 1; }
+.screen .topology-info h3 { color: var(--plum); }
+.screen .topology-info p { color: var(--plum); }
+
+.screen .badge,
+.screen .badge.disabled {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  background: var(--cream);
+  color: var(--plum);
+  border: 2px solid var(--plum);
+  border-radius: 0;
+}
+
+.screen .address-summary { margin-top: 12px; }
+
+/* ---- Quiz ---- */
+
+.screen .question {
+  margin-bottom: 14px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.screen .question-text { margin-bottom: 8px; font-weight: 700; font-size: 0.95rem; }
+
+.screen .options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.screen .option {
+  position: relative;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 28px 0 4px;
+  border-width: 9px 12px;
+  border-image-source: var(--ns-answer_normal);
+  border-image-slice: var(--ns-answer_normal-slice) fill;
+  border-image-width: var(--ns-answer_normal-width);
+  transition: none;
+}
+
+.screen .option input { accent-color: var(--tomato-dark); flex-shrink: 0; }
+.screen .option span { font-size: 0.85rem; line-height: 1.3; }
+.screen .option.selected { border-image-source: var(--ns-answer_selected); background: none; }
+.screen .option.correct { border-image-source: var(--ns-answer_correct); background: none; }
+.screen .option.incorrect { border-image-source: var(--ns-answer_wrong); background: none; }
+.screen .option:hover:not(:has(input:disabled)) { filter: brightness(0.96); }
+.screen .quiz-actions { margin-top: 16px; }
+.screen .quiz-actions button { min-width: 160px; margin: 0; }
+.screen .quiz-passed { padding: 24px; animation: none; }
+.screen .quiz-passed h3 { color: var(--mint-dark); }
+.screen .quiz-fail { color: var(--tomato-dark); font-weight: 700; }
+
+/* ---- Tools / cable inventory ---- */
+
+.screen .cable-inventory { gap: 10px; margin-bottom: 16px; }
+
+.screen .cable-type {
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--cream-shade);
+  border: 3px solid var(--plum);
+  border-radius: 0;
+}
+
+.screen .cable-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Swatch: the colour this cable has inside the lab */
+.screen .cable-preview { width: 64px; height: 8px; border: 2px solid var(--plum); border-radius: 0; }
+.screen .cable-preview.straight { background: #00d9a5; }
+.screen .cable-preview.crossover { background: #ffaa00; }
+.screen .cable-preview.usb { background: #00ffff; }
+.screen .cable-info p { color: var(--plum-soft); }
+.screen .cable-info .count { color: var(--tomato-dark); }

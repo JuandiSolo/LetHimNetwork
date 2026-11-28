@@ -1,0 +1,184 @@
+{
+  "button_normal": {
+    "image": "button_normal.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 6,
+      "right": 6,
+      "top": 7,
+      "bottom": 7
+    }
+  },
+  "button_hover": {
+    "image": "button_hover.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 6,
+      "right": 6,
+      "top": 7,
+      "bottom": 7
+    }
+  },
+  "button_pressed": {
+    "image": "button_pressed.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 6,
+      "right": 6,
+      "top": 7,
+      "bottom": 7
+    }
+  },
+  "button_disabled": {
+    "image": "button_disabled.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 6,
+      "right": 6,
+      "top": 7,
+      "bottom": 7
+    }
+  },
+  "panel": {
+    "image": "panel.png",
+    "size": {
+      "w": 24,
+      "h": 24
+    },
+    "insets": {
+      "left": 8,
+      "right": 8,
+      "top": 8,
+      "bottom": 8
+    }
+  },
+  "dialog_box": {
+    "image": "dialog_box.png",
+    "size": {
+      "w": 24,
+      "h": 24
+    },
+    "insets": {
+      "left": 8,
+      "right": 12,
+      "top": 8,
+      "bottom": 12
+    }
+  },
+  "name_tag": {
+    "image": "name_tag.png",
+    "size": {
+      "w": 48,
+      "h": 14
+    },
+    "insets": {
+      "left": 8,
+      "right": 8,
+      "top": 8,
+      "bottom": 5
+    }
+  },
+  "input_normal": {
+    "image": "input_normal.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 5,
+      "right": 13,
+      "top": 12,
+      "bottom": 3
+    }
+  },
+  "input_focused": {
+    "image": "input_focused.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 5,
+      "right": 13,
+      "top": 12,
+      "bottom": 3
+    }
+  },
+  "input_error": {
+    "image": "input_error.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 5,
+      "right": 13,
+      "top": 12,
+      "bottom": 3
+    }
+  },
+  "answer_normal": {
+    "image": "answer_normal.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 5,
+      "right": 13,
+      "top": 12,
+      "bottom": 3
+    }
+  },
+  "answer_selected": {
+    "image": "answer_selected.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 5,
+      "right": 13,
+      "top": 12,
+      "bottom": 3
+    }
+  },
+  "answer_correct": {
+    "image": "answer_correct.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 5,
+      "right": 13,
+      "top": 12,
+      "bottom": 3
+    }
+  },
+  "answer_wrong": {
+    "image": "answer_wrong.png",
+    "size": {
+      "w": 24,
+      "h": 16
+    },
+    "insets": {
+      "left": 5,
+      "right": 13,
+      "top": 12,
+      "bottom": 3
+    }
+  }
+}

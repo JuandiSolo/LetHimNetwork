@@ -9,11 +9,13 @@ import { remainingCables } from '@core/cables';
 import type { CableType, PcId, RouterId } from '@core/types';
 import { PhaserGame } from './PhaserGame';
 import { PcTerminalView } from './PcTerminalView';
+import { Sprite } from './ScreenArt';
+import type { AssetKey } from '../assets';
 
-const CABLES: { type: CableType; label: string; key: string }[] = [
-  { type: 'straight', label: 'Directo', key: '1' },
-  { type: 'crossover', label: 'Cruzado', key: '2' },
-  { type: 'usbEthernet', label: 'USB-Eth', key: '3' },
+const CABLES: { type: CableType; label: string; key: string; icon: AssetKey }[] = [
+  { type: 'straight', label: 'Directo', key: '1', icon: 'ui/cable_icon_straight' },
+  { type: 'crossover', label: 'Cruzado', key: '2', icon: 'ui/cable_icon_crossover' },
+  { type: 'usbEthernet', label: 'USB-Eth', key: '3', icon: 'ui/cable_icon_usb' },
 ];
 
 export function LabShell() {
@@ -51,39 +53,50 @@ export function LabShell() {
         <div className='lab-bar'>
           {/* Navigation */}
           {view === 'CAGE' ? (
-            <>
-              <button onClick={() => dispatch.openPc(activePc)}>Ir a PCs ({activePc}) →</button>
-              {connectedRouter && (
-                <button onClick={dispatch.openTerminal}>Terminal ({connectedRouter}) →</button>
-              )}
-            </>
+            <button className='lab-nav' onClick={() => dispatch.openPc(activePc)}>
+              <Sprite asset='ui/icon_pc' scale={2} />
+              <span>Ir a PCs ({activePc})</span>
+              <Sprite asset='ui/arrow_next' />
+            </button>
           ) : (
             <>
-              <button onClick={dispatch.openCage}>← Jaula</button>
+              <button className='lab-nav' onClick={dispatch.openCage}>
+                <Sprite asset='ui/arrow_back' />
+                <Sprite asset='ui/icon_cage' scale={2} />
+                <span>Jaula</span>
+              </button>
               {(['PC-1', 'PC-2'] as PcId[]).map(id => (
                 <button
                   key={id}
-                  className={id === activePc ? 'active' : ''}
+                  className='lab-tab'
+                  aria-pressed={id === activePc}
                   onClick={() => dispatch.openPc(id)}
                 >
-                  {id.replace('-', ' ')}
+                  <Sprite asset='ui/icon_pc' scale={2} />
+                  <span>{id.replace('-', ' ')}</span>
                 </button>
               ))}
-              {connectedRouter && (
-                <button onClick={dispatch.openTerminal}>Terminal ({connectedRouter}) →</button>
-              )}
             </>
+          )}
+          {connectedRouter && (
+            <button className='lab-nav' onClick={dispatch.openTerminal}>
+              <Sprite asset='props/icon_terminal' />
+              <span>Terminal ({connectedRouter})</span>
+              <Sprite asset='ui/arrow_next' />
+            </button>
           )}
           <span className='lab-spacer' />
           {/* Cable selector: SAME in cage and PC views */}
           {CABLES.map(c => (
             <button
               key={c.type}
-              className={selected === c.type ? 'active' : ''}
+              className='lab-tab'
+              aria-pressed={selected === c.type}
               disabled={left[c.type] <= 0}
               onClick={() => dispatch.selectCable(c.type)}
             >
-              {c.label} ({c.key}) {left[c.type]}
+              <Sprite asset={c.icon} scale={2} />
+              <span>{c.label} ({c.key}) {left[c.type]}</span>
             </button>
           ))}
         </div>

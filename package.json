@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "assets": "node scripts/copy-assets.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
