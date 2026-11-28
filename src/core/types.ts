@@ -129,6 +129,11 @@ export interface TerminalSession {
   pendingConfirm?: 'erase' | 'reload';
   interfaceContext?: string; // e.g., "GigabitEthernet0/0" when in config-if
   awaitingEnter: boolean;    // After "Conexión interrumpida" or "Sesión cerrada"
+  awaitingValueSelect?: {    // For ip address (needs mask), network, ping-dest
+    valueType: 'ip-address' | 'mask' | 'network' | 'ping-dest';
+    commandTemplate: string;
+    firstValue?: string;     // For ip address: stores the IP while waiting for mask
+  };
 }
 
 // CLI Menu option

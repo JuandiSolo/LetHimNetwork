@@ -395,7 +395,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       );
 
       const newSessions = { ...state.sessions };
-      newSessions[routerId] = result.newSession;
+      // Store awaitingValueSelect if returned (for ip address, network, ping-dest)
+      const updatedSession = result.newSession;
+      if (result.awaitingValueSelect) {
+        updatedSession.awaitingValueSelect = result.awaitingValueSelect;
+      } else {
+        // Clear awaitingValueSelect when not awaiting
+        delete updatedSession.awaitingValueSelect;
+      }
+      newSessions[routerId] = updatedSession;
 
       const newRouters = { ...state.routers };
       newRouters[routerId] = result.newRouterState;
