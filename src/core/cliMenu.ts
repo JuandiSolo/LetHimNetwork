@@ -81,19 +81,20 @@ export function getPingDestinations(plan: AddressPlan): ValueListItem[] {
 
 /**
  * Show command types for PRIVILEGED and USER modes.
+ * IDs match the handler cases in cli.ts handleExecute
  */
 export function getShowTypes(mode: ExecMode): ValueListItem[] {
   if (mode === 'privileged') {
     return [
-      { value: 'running-config', label: 'running-config', description: 'Configuración activa' },
-      { value: 'startup-config', label: 'startup-config', description: 'Configuración guardada (NVRAM)' },
-      { value: 'ip route', label: 'ip route', description: 'Tabla de rutas' },
-      { value: 'ip interface brief', label: 'ip interface brief', description: 'Resumen de interfaces' },
+      { value: 'show-running-config', label: 'running-config', description: 'Configuración activa' },
+      { value: 'show-startup-config', label: 'startup-config', description: 'Configuración guardada (NVRAM)' },
+      { value: 'show-ip-route', label: 'ip route', description: 'Tabla de rutas' },
+      { value: 'show-ip-interface-brief', label: 'ip interface brief', description: 'Resumen de interfaces' },
     ];
   } else { // user mode
     return [
-      { value: 'ip route', label: 'ip route', description: 'Tabla de rutas' },
-      { value: 'ip interface brief', label: 'ip interface brief', description: 'Resumen de interfaces' },
+      { value: 'show-ip-route', label: 'ip route', description: 'Tabla de rutas' },
+      { value: 'show-ip-interface-brief', label: 'ip interface brief', description: 'Resumen de interfaces' },
     ];
   }
 }

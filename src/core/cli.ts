@@ -176,7 +176,10 @@ export function executeCliOption(
   const menuOptions = buildMenuOptions(mode, routerId, physicalAssignment);
   const option = menuOptions.find(o => o.id === optionId);
 
-  if (!option) {
+  // Special optionIds for second-step value selections (not in menu)
+  const isSpecialOption = optionId === 'ip-address-set' || optionId === 'network-set' || optionId === 'no-network-set';
+
+  if (!option && !isSpecialOption) {
     return {
       newRouterState: routerState,
       newSession: session,
@@ -213,12 +216,16 @@ export function executeCliOption(
     return executeCliOption(routerId, newRouterState, newSession, optionId, physicalAssignment, addressPlan, providedValue, secondValue);
   }
 
-  // Handle value selection (second step for ip address: mask)
-  if (session.interfaceContext && optionId === 'mask-selected' && providedValue) {
-    return handleIpAddressMask(routerId, newRouterState, newSession, outputLines, session.interfaceContext, providedValue);
+  // Execute the option
+  if (isSpecialOption) {
+    return handleSpecialOption(optionId, routerId, newRouterState, newSession, outputLines, addressPlan, providedValue, secondValue);
   }
 
-  // Execute the option
+  // For non-special options, option must exist (validated above)
+  if (!option) {
+    return { newRouterState, newSession, outputLines: ['% Opción no encontrada'] };
+  }
+
   switch (option.action) {
     case 'transition':
       return handleTransition(option, newRouterState, newSession, outputLines);
@@ -241,6 +248,58 @@ export function executeCliOption(
 
     default:
       return { newRouterState, newSession, outputLines: ['% Opción no implementada'] };
+  }
+}
+
+function handleSpecialOption(
+  optionId: string,
+  routerId: RouterId,
+  routerState: RouterState,
+  session: TerminalSession,
+  output: string[],
+  addressPlan: any,
+  providedValue?: string,
+  secondValue?: string
+): CliExecutionResult {
+  switch (optionId) {
+    case 'ip-address-set': {
+      // Second step of ip address: providedValue=IP, secondValue=mask
+      if (providedValue && secondValue && session.interfaceContext) {
+        const iface = routerState.running.interfaces[session.interfaceContext];
+        if (iface) {
+          iface.ip = providedValue;
+          iface.mask = secondValue;
+        }
+        output.push(`${getPrompt(routerState.running.hostname, session.mode)}ip address ${providedValue} ${secondValue}`);
+      }
+      session.interfaceContext = undefined;
+      return { newRouterState: routerState, newSession: session, outputLines: output };
+    }
+
+    case 'network-set': {
+      // Add network to RIP config
+      if (providedValue && !routerState.running.rip.networks.includes(providedValue)) {
+        routerState.running.rip.networks.push(providedValue);
+        routerState.running.rip.enabled = true;
+      }
+      output.push(`${getPrompt(routerState.running.hostname, session.mode)}network ${providedValue}`);
+      return { newRouterState: routerState, newSession: session, outputLines: output };
+    }
+
+    case 'no-network-set': {
+      // Remove network from RIP config
+      if (providedValue) {
+        routerState.running.rip.networks = routerState.running.rip.networks.filter(n => n !== providedValue);
+        if (routerState.running.rip.networks.length === 0) {
+          routerState.running.rip.enabled = false;
+        }
+      }
+      output.push(`${getPrompt(routerState.running.hostname, session.mode)}no network ${providedValue}`);
+      return { newRouterState: routerState, newSession: session, outputLines: output };
+    }
+
+    default:
+      return { newRouterState: routerState, newSession: session, outputLines: ['% Opción especial no implementada'] };
   }
 }
 
@@ -355,9 +414,21 @@ function handleExecute(
       routerState.running.rip.enabled = true;
       break;
 
-    case 'network':
-    case 'no-network':
-      // These are handled via value-select, not direct execute
+    // Show commands - generate output from current state
+    case 'show-running-config':
+      output.push(...deriveConfigText(routerState.running));
+      break;
+
+    case 'show-startup-config':
+      output.push(...deriveStartupConfigText(routerState.startup));
+      break;
+
+    case 'show-ip-route':
+      output.push(...deriveIpRoute(routerState.running, routerId));
+      break;
+
+    case 'show-ip-interface-brief':
+      output.push(...deriveIpInterfaceBrief(routerState.running, routerId));
       break;
 
     default:
@@ -401,6 +472,11 @@ function handleValueSelect(
   // Add Cancel option
   items = [...items, { value: 'CANCEL', label: 'Cancelar', description: 'Volver al menú' }];
 
+  // For ip-address, store the interface context for the second step
+  if (option.valueType === 'ip-address') {
+    session.interfaceContext = session.interfaceContext; // Already set by transition to config-if
+  }
+
   return {
     newRouterState: routerState,
     newSession: session,
@@ -428,8 +504,6 @@ function handleHelp(option: CliMenuOption, mode: ExecMode, session: TerminalSess
     output.push('  - "exit" baja un nivel o cierra sesión en USER');
   } else { // '?'
     output.push('Comandos disponibles en este modo:');
-    // We can't call buildMenuOptions without physicalAssignment here
-    // Just show generic help for the mode
     const genericOptions: Record<ExecMode, string[]> = {
       user: ['enable', 'show ip route', 'show ip interface brief', 'help', 'exit'],
       privileged: ['configure terminal', 'show...', 'ping', 'copy running-config startup-config', 'erase startup-config', 'reload'],
@@ -517,30 +591,6 @@ function handleConfirm(
     output.push('Press RETURN to get started!');
   }
 
-  return { newRouterState: routerState, newSession: session, outputLines: output };
-}
-
-function handleIpAddressMask(
-  routerId: RouterId,
-  routerState: RouterState,
-  session: TerminalSession,
-  output: string[],
-  interfaceName: string,
-  mask: string
-): CliExecutionResult {
-  // The IP was stored in session.interfaceContext temporarily
-  // Actually, we need to pass both values. Let's adjust: first value is IP, second is mask
-  // For now, assume the first value was stored
-  const ip = (session as any).pendingIpAddress;
-  if (ip) {
-    if (routerState.running.interfaces[interfaceName]) {
-      routerState.running.interfaces[interfaceName].ip = ip;
-      routerState.running.interfaces[interfaceName].mask = mask;
-    }
-    output.push(`${getPrompt(routerState.running.hostname, session.mode)}ip address ${ip} ${mask}`);
-    delete (session as any).pendingIpAddress;
-  }
-  session.interfaceContext = undefined;
   return { newRouterState: routerState, newSession: session, outputLines: output };
 }
 

@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | H0 Fundación | ✅ Completado | Build OK, tests pass, dev server running | Pendiente |
 | H1 Escenario/cables | ✅ Completado | Cable drag-drop, patch panels, switch, routers, validation, live inventory | Pendiente |
-| H2 CLI | ⬜ Sin comenzar | — | Pendiente |
+| H2 CLI | ✅ Completado | Menús por modo/rol, show commands, network/ip address, running/startup, consola física, PuTTY simulado | Pendiente |
 | H3 RIPv1/ping | ⬜ Sin comenzar | — | Pendiente |
 | H4–H6 Interfaz/flujo | ⬜ Sin comenzar | — | Pendiente |
 | H7 Entrega/nota | ⬜ Sin comenzar | — | Pendiente |
@@ -97,6 +97,52 @@
 **H1: COMPLETADO ✅**
 
 ---
+
+## H2 - Completado (2026-11-29)
+
+**Commit:** H2 CLI Simulado completo
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 71 tests unitarios pasando
+
+**Funcionalidad H2 implementada:**
+- ✅ CLI simulado por botones (no parser texto) - sustituye D-19, D-25, regla "única ayuda = cuaderno"
+- ✅ Menús por modo/rol (USER, PRIVILEGED, CONFIG, CONFIG-IF, CONFIG-ROUTER), máx 7 botones
+- ✅ Nombres de interfaz reales: físicos 1-8 → `GigabitEthernet0/x`, físicos 9-12 → `FastEthernet0/x`
+- ✅ `show running-config`, `show startup-config`, `show ip route`, `show ip interface brief` con salida generada desde estado
+- ✅ `ip address` en 2 pasos: selector de IP → selector de máscara (255.255.255.0 / 255.255.0.0)
+- ✅ `network` / `no network` / `version 1` en config-router con listas desde AddressPlan
+- ✅ `shutdown` / `no shutdown` en config-if modifican estado de interfaz
+- ✅ `copy running-config startup-config`, `erase startup-config`, `reload` con confirmación
+- ✅ Flags `erasedSinceBoot` / `eraseReloadDone` por router; hostname persiste en startup
+- ✅ Persistencia running/startup por router (Record, no Map); texto IOS derivado por función pura
+- ✅ Consola física: terminal solo si `consoleLink.connectedRouter`; sesión independiente por router
+- ✅ Mover cable R1→R2 invalida sesión R1, muestra "Conexión interrumpida. Pulse Enter", abre R2
+- ✅ Reconectar al mismo router reanuda sesión (mismo modo e historial)
+- ✅ PuTTY simulado: ventana con COM editable (Serial, 9600, 8, 1, None, None), valida COM del PC
+- ✅ Terminal PC por botones: ipconfig, ping (selector destinos), clear, help
+- ✅ Overlay React DOM con `role="log"`, botones reales, navegación Tab/Enter, sin WebGL
+
+**Verificado manual en Chrome (DevTools Console):**
+- Navegación modos: USER → PRIV (enable) → CONFIG (config t) → CONFIG-IF (interface G0/0) → PRIV (end) ✓
+- `show running-config` muestra configuración completa con interfaces, RIP, hostname ✓
+- `ip address 192.168.10.1 255.255.255.0` en 2 pasos guarda en running config ✓
+- `network 192.168.10.0` agrega a RIP, `no network 192.168.10.0` quita ✓
+- `shutdown` / `no shutdown` cambian estado interfaz en `show ip interface brief` ✓
+- `copy run start` → `erase start` → `reload` resetea a defaults, conserva hostname si estaba en startup ✓
+- Consola: conectar USB→RJ45 PC-1 → PP-A5 → R2 Console → abre terminal R2 ✓
+- Mover consola a R1 → "Conexión interrumpida. Pulse Enter" → terminal R1 ✓
+- Reconectar a R2 → reanuda sesión R2 en mismo modo ✓
+- PuTTY: COM incorrecto → "No se pudo abrir el puerto COMn", COM correcto → abre terminal ✓
+
+**Limitaciones actuales (H2):**
+- `show ip route` solo muestra rutas conectadas (RIP routes en H3)
+- Ping real (ida/vuelta con trace) en H3
+- Motor RIPv1 no implementado (H3)
+- Monitor animación + checklist + nota en H7
+
+**H2: COMPLETADO ✅**
 
 ## H1 - Pendientes para H4 (Interfaz/flujo) — No bloqueantes
 

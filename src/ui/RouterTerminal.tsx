@@ -115,14 +115,19 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
             valueType: 'mask',
           });
         });
+      } else if (showValueSelector.valueType === 'network') {
+        // network / no network - single value, use special optionId
+        const isNoNetwork = showValueSelector.commandTemplate.startsWith('no network');
+        dispatch.execCliOption(routerId, isNoNetwork ? 'no-network-set' : 'network-set', value);
+        setShowValueSelector(null);
       } else {
-        // Single value (network, ping-dest)
+        // Single value (ping-dest)
         dispatch.execCliOption(routerId, showValueSelector.commandTemplate.split(' ')[0], value);
         setShowValueSelector(null);
       }
     } else {
-      // Second value (mask for ip address)
-      dispatch.execCliOption(routerId, 'ip-address', showValueSelector.firstValue, value);
+      // Second value (mask for ip address) - use special optionId
+      dispatch.execCliOption(routerId, 'ip-address-set', showValueSelector.firstValue, value);
       setShowValueSelector(null);
     }
   }, [showValueSelector, addressPlan, routerId]);
