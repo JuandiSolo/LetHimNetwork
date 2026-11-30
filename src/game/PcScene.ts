@@ -37,8 +37,6 @@ const MARGIN = 2000;
 
 export class PcScene extends BaseLabScene {
   private shownPc: PcId | null = null;
-  /** A half-made connection stays on the desk where it was started. */
-  private pendingByPc: Partial<Record<PcId, BaseLabScene['connectionMode']>> = {};
 
   constructor() {
     super('PcScene');
@@ -67,9 +65,10 @@ export class PcScene extends BaseLabScene {
     if (!pa) return;
     const pc = this.state.activePc;
 
+    // Changing PC view cancels any in-progress connection on the previous PC.
+    // Do NOT restore a previous connectionMode — a half-made connection must not reappear.
     if (this.shownPc && this.shownPc !== pc) {
-      this.pendingByPc[this.shownPc] = this.connectionMode;
-      this.connectionMode = this.pendingByPc[pc] ?? null;
+      this.connectionMode = null;
     }
     this.shownPc = pc;
 

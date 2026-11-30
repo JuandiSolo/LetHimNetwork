@@ -26,6 +26,7 @@ import { executeCliOption, createTerminalSession, invalidateSession } from './cl
 import { createInitialRouterState } from './cliMenu';
 import { deepClone } from './cli';
 import { detectAnyConsolePath, type ConsolePathInfo } from './cables';
+import { gradeLab } from './grading';
 
 // Initial state
 export const initialState: GameState = {
@@ -42,6 +43,8 @@ export const initialState: GameState = {
   labView: 'CAGE',
   activePc: 'PC-1',
   selectedCable: 'straight',
+  notes: '',
+  grade: null,
   routers: {
     R1: { running: {} as any, startup: null, eraseReloadDone: false, erasedSinceBoot: false },
     R2: { running: {} as any, startup: null, eraseReloadDone: false, erasedSinceBoot: false },
@@ -110,6 +113,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         labView: 'CAGE',
         activePc: 'PC-1',
         selectedCable: 'straight',
+        notes: '',
+        grade: null,
         routers,
         sessions: { R1: null, R2: null, R3: null },
         actions: [{ ...action, actionId: 0, gameTick: 0 }],
@@ -124,6 +129,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         actions: [...state.actions, { ...action, actionId: state.actions.length, gameTick: state.clock }],
       };
     }
+
+    case ActionType.SET_NOTES:
+      if (state.phase !== 'LAB') return state;
+      return { ...state, notes: String((action.payload as { notes: string }).notes).slice(0, 5000) };
+
+    case ActionType.SUBMIT_LAB:
+      if (state.phase !== 'LAB' || !state.addressPlan || !state.physicalAssignment) return state;
+      return { ...state, grade: gradeLab(state), phase: 'FEEDBACK' };
 
     case ActionType.ADD_CABLE: {
       const { cable } = action.payload as { cable: Cable };
@@ -357,6 +370,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         })),
         routers,
         sessions: { R1: null, R2: null, R3: null },
+        notes: '',
+        grade: null,
       };
     }
 
@@ -556,6 +571,9 @@ export const actions = {
     actionId: 0,
     gameTick: 0,
   }),
+
+  setNotes: (notes: string): GameAction => ({ type: ActionType.SET_NOTES, payload: { notes }, actionId: 0, gameTick: 0 }),
+  submitLab: (): GameAction => ({ type: ActionType.SUBMIT_LAB, payload: {}, actionId: 0, gameTick: 0 }),
 
   // CLI action creator
   execCliOption: (routerId: RouterId, optionId: string, providedValue?: string, secondValue?: string): GameAction => ({

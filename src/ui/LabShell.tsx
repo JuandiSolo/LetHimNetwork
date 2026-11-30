@@ -47,6 +47,12 @@ export function LabShell() {
   const connectedRouter = consoleLink?.connectedRouter as RouterId | undefined;
   const hasActiveSession = connectedRouter && sessions[connectedRouter];
 
+  const handleSubmit = () => {
+    if (window.confirm('¿Seguro que quieres entregar? Esto entregará el laboratorio, te dará correcciones, pero no podrás hacer nada más.')) {
+      dispatch.submitLab();
+    }
+  };
+
   return (
     <div className='lab-shell'>
       {view !== 'TERMINAL' && (
@@ -76,10 +82,9 @@ export function LabShell() {
                   <span>{id.replace('-', ' ')}</span>
                 </button>
               ))}
+              <span className='lab-spacer' />
             </>
           )}
-                    <span className='lab-spacer' />
-          {/* Cable selector: SAME in cage and PC views */}
           {CABLES.map(c => (
             <button
               key={c.type}
@@ -95,6 +100,8 @@ export function LabShell() {
         </div>
       )}
       <div className='lab-canvas'><PhaserGame /></div>
+
+      <button type='button' className='lab-submit-btn' onClick={handleSubmit}>Entregar</button>
 
       {/* Terminal view - always shows PC terminal (which includes router panel when console connected) */}
       {view === 'TERMINAL' && (

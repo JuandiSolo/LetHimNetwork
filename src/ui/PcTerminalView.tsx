@@ -10,6 +10,7 @@ import { RouterTerminal } from './RouterTerminal';
 import { Sprite } from './ScreenArt';
 import type { PcId, ValueListItem, AddressPlan, PhysicalAssignment, Cable, PCState, RouterConfig, RouterId, LinkState } from '@core/types';
 import { simulatePing } from '@core/rip';
+import { selectLinkStates } from '@core/physical';
 
 interface PcTerminalViewProps {
   lines: Record<PcId, string[]>;
@@ -35,7 +36,7 @@ export function PcTerminalView({ lines, setLines }: PcTerminalViewProps) {
     items: ValueListItem[];
   } | null>(null);
 
-  // Check if console is connected to a router FOR THIS PC
+  // Check if console is connected to a router FOR THIS PC (for showing router terminal panel)
   const connectedRouter = (consoleLink?.pcId === activePc && consoleLink?.connectedRouter) ? consoleLink.connectedRouter : null;
   const hasRouterSession = connectedRouter && sessions[connectedRouter];
 
@@ -106,8 +107,8 @@ export function PcTerminalView({ lines, setLines }: PcTerminalViewProps) {
     // Execute ping with selected destination using the real simulation
     // PC ping: use pc-ping-set which takes (PC IP, destination) and simulates from PC
     addOutput([`${activePc}> ping ${value}`]);
-    if (connectedRouter && sessions[connectedRouter] && pcState && addressPlan) {
-      // Run ping simulation locally for immediate PC terminal feedback
+    if (pcState && addressPlan) {
+      // Run ping simulation locally for immediate PC terminal feedback (RC6: no console required)
       const fullState = gameStore.getState();
       const trace = simulatePing(
         pcState.ip,                    // Source: PC IP
@@ -117,11 +118,7 @@ export function PcTerminalView({ lines, setLines }: PcTerminalViewProps) {
         ) as Record<'R1' | 'R2' | 'R3', RouterConfig>,
         fullState.physicalAssignment!,
         fullState.addressPlan!,
-        fullState.cables.filter((c: any) => c.seated).map((c: any) => ({
-          portA: c.endA!,
-          portB: c.endB!,
-          up: c.seated,
-        })) as LinkState[],
+        selectLinkStates(fullState.cables as Cable[]),
         fullState.pcs
       );
 
@@ -184,12 +181,8 @@ export function PcTerminalView({ lines, setLines }: PcTerminalViewProps) {
         }, unreachable.length * 100);
       }
 
-      // NOTE: Removed dispatch to router terminal - PC ping results only show in PC terminal
-    } else {
-      // No console connection - show message
-      addOutput(['Ping requiere conexión de consola al router para simulación real.']);
+      setShowValueSelector(null);
     }
-    setShowValueSelector(null);
   };
 
   const handleButtonClick = (cmdId: string) => {

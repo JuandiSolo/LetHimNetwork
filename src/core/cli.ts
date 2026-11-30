@@ -15,9 +15,11 @@ import type {
   PhysicalAssignment,
   LinkState,
   AddressPlan,
+  Cable,
 } from './types';
 import { buildMenuOptions, getValueList, getConfiguredNetworks, getShowTypes, createEmptyRouterConfig, createInitialRouterState } from './cliMenu';
 import { calculateRoutingTable, simulatePing, PingTrace } from './rip';
+import { selectLinkStates, selectCabledInterfacesFromLinks, isLoopback, canonicalIfName } from './physical';
 
 // ==================== CONFIG TEXT GENERATION ====================
 
@@ -87,14 +89,39 @@ export function deriveStartupConfigText(config: RouterConfig | null): string[] {
 
 /**
  * Generates "show ip interface brief" output.
+ * Shows operational status based on shutdown AND physical carrier.
  */
-export function deriveIpInterfaceBrief(config: RouterConfig, routerRole: RouterId): string[] {
+export function deriveIpInterfaceBrief(
+  config: RouterConfig,
+  routerRole: RouterId,
+  linkStates?: LinkState[]
+): string[] {
   const lines: string[] = [];
   lines.push('Interface                  IP-Address      OK? Method Status                Protocol');
+
+  // Compute cabled interfaces if linkStates provided
+  const cabledInterfaces = linkStates ? selectCabledInterfacesFromLinks(linkStates) : new Set<string>();
+
   for (const [name, iface] of Object.entries(config.interfaces)) {
     const ip = iface.ip ? `${iface.ip}/${cidrFromMask(iface.mask)}` : 'unassigned';
-    const status = iface.shutdown ? 'administratively down' : 'up';
-    const protocol = iface.shutdown ? 'down' : 'up';
+    const isLoopbackIface = isLoopback(name);
+    const hasCarrier = cabledInterfaces.has(`${routerRole}|${canonicalIfName(name)}`) || isLoopbackIface;
+
+    let status: string;
+    let protocol: string;
+
+    if (iface.shutdown) {
+      status = 'administratively down';
+      protocol = 'down';
+    } else if (!hasCarrier && !isLoopbackIface) {
+      // Interface is up but no physical carrier
+      status = 'down';
+      protocol = 'down';
+    } else {
+      status = 'up';
+      protocol = 'up';
+    }
+
     lines.push(`${padEnd(name, 24)} ${padEnd(ip, 15)} YES manual ${padEnd(status, 20)} ${protocol}`);
   }
   return lines;
@@ -447,11 +474,7 @@ function handleSpecialOption(
             ) as Record<RouterId, RouterConfig>,
             fullState.physicalAssignment,
             fullState.addressPlan,
-            fullState.cables.filter((c: any) => c.seated).map((c: any) => ({
-              portA: c.endA!,
-              portB: c.endB!,
-              up: c.seated,
-            })) as LinkState[],
+            selectLinkStates(fullState.cables as Cable[]),
             fullState.pcs
           );
 
@@ -511,11 +534,7 @@ function handleSpecialOption(
           ) as Record<RouterId, RouterConfig>,
           fullState.physicalAssignment,
           fullState.addressPlan,
-          fullState.cables.filter((c: any) => c.seated).map((c: any) => ({
-            portA: c.endA!,
-            portB: c.endB!,
-            up: c.seated,
-          })) as LinkState[],
+          selectLinkStates(fullState.cables as Cable[]),
           fullState.pcs
         );
 
@@ -740,11 +759,7 @@ function handleExecute(
           allRunningConfigs,
           physicalAssignment,
           addressPlan,
-          fullState.cables.filter((c: any) => c.seated).map((c: any) => ({
-            portA: c.endA!,
-            portB: c.endB!,
-            up: c.seated,
-          })) as LinkState[]
+          selectLinkStates(fullState.cables as Cable[])
         ));
       } else {
         output.push(...deriveIpRoute(routerState.running, routerId));
@@ -752,7 +767,11 @@ function handleExecute(
       break;
 
     case 'show-ip-interface-brief':
-      output.push(...deriveIpInterfaceBrief(routerState.running, routerId));
+      if (fullState) {
+        output.push(...deriveIpInterfaceBrief(routerState.running, routerId, selectLinkStates(fullState.cables as Cable[])));
+      } else {
+        output.push(...deriveIpInterfaceBrief(routerState.running, routerId));
+      }
       break;
 
     case 'ping':

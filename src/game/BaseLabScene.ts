@@ -391,7 +391,7 @@ export abstract class BaseLabScene extends Phaser.Scene {
         endA: this.portInfoToPortId(this.connectionMode.start),
         endB: portId,
         color: CABLE_COLORS[this.state.selectedCable],
-        seated: Math.random() > 0.02, // 2% failure rate (TODO: resolve with spec §10)
+        seated: true, // Deterministic (rate 0) per RC5
       };
       dispatch.addCable(cable);
       this.cancelConnectionMode();

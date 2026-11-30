@@ -89,7 +89,7 @@ export interface JackStatus {
   opposite: JackSideStatus | null;  // Cable en otra vista (ilumina, no bloquea)
 }
 
-export type GamePhase = 'HOME' | 'SELECT_TOPOLOGY' | 'QUIZ' | 'TOOLS' | 'LAB' | 'REVIEW' | 'FEEDBACK';
+export type GamePhase = 'HOME' | 'SELECT_TOPOLOGY' | 'QUIZ' | 'TOOLS' | 'LAB' | 'FEEDBACK';
 
 // ==================== CLI TYPES (H2) ====================
 
@@ -176,6 +176,8 @@ export const ActionType = {
   OPEN_PC: 'OPEN_PC',
   OPEN_TERMINAL: 'OPEN_TERMINAL',
   SELECT_CABLE: 'SELECT_CABLE',
+  SET_NOTES: 'SET_NOTES',
+  SUBMIT_LAB: 'SUBMIT_LAB',
   // CLI actions
   EXEC_CLI_OPTION: 'EXEC_CLI_OPTION',
 } as const;
@@ -196,6 +198,8 @@ export interface GameState {
   labView: LabView;
   activePc: PcId;
   selectedCable: CableType;
+  notes: string;
+  grade: GradeResult | null;
   // CLI state
   routers: Record<RouterId, RouterState>;
   sessions: Record<RouterId, TerminalSession | null>;

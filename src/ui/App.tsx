@@ -9,9 +9,11 @@ import { Quiz } from './Quiz';
 import { ToolsView } from './ToolsView';
 import { PhaserGame } from './PhaserGame';
 import { LabShell } from './LabShell';
+import { Feedback } from './Feedback';
 
 export function App(): React.ReactElement {
   const phase = useGameStore(s => s.phase);
+  const seed = useGameStore(s => s.seed);
   const isDev = import.meta.env.DEV;
 
   return (
@@ -23,13 +25,14 @@ export function App(): React.ReactElement {
       <TopologySelector />
 
       {/* Phase: QUIZ */}
-      <Quiz />
+      <Quiz key={seed} />
 
       {/* Phase: TOOLS - Cable Inventory */}
       <ToolsView />
 
       {/* Phase: LAB - Cage/PC/Terminal (single Phaser game, React shell) */}
       <LabShell />
+      <Feedback />
 
       {/* Debug info (dev only) */}
       {isDev && (
