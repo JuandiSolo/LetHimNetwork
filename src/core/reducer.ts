@@ -137,6 +137,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       const newCables = [...state.cables, cable];
 
+      // Auto-clear selectedCable if inventory for that type is now 0
+      let newSelectedCable = state.selectedCable;
+      const rem = { straight: 0, crossover: 0, usbEthernet: 0 };
+      for (const c of newCables) rem[c.type] = (rem[c.type] || 0) + 1;
+      if (rem[cable.type] >= (state.selectedCable === cable.type ? 1 : 0)) {
+        // Check if we used the last one of selected type
+        const inventory = { straight: 6, crossover: 2, usbEthernet: 1 };
+        if (inventory[cable.type] - rem[cable.type] <= 0 && state.selectedCable === cable.type) {
+          // Find next available cable type
+          const nextType = (Object.keys(inventory) as CableType[]).find(t => inventory[t] - rem[t] > 0);
+          newSelectedCable = nextType || 'straight';
+        }
+      }
+
       // Auto-detect console connection after adding cable
       let newConsoleLink = state.consoleLink;
       let newSessions = state.sessions;
@@ -176,6 +190,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         cables: newCables,
+        selectedCable: newSelectedCable,
         consoleLink: newConsoleLink,
         sessions: newSessions,
         actions: [...state.actions, { ...action, actionId: state.actions.length, gameTick: state.clock }],
@@ -184,7 +199,19 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case ActionType.REMOVE_CABLE: {
       const { cableId } = action.payload as { cableId: string };
+      const cableToRemove = state.cables.find(c => c.id === cableId);
       const newCables = state.cables.filter(c => c.id !== cableId);
+
+      // Auto-select cable type if removed cable was the selected type and inventory freed up
+      let newSelectedCable = state.selectedCable;
+      if (cableToRemove && cableToRemove.type === state.selectedCable) {
+        const inventory = { straight: 6, crossover: 2, usbEthernet: 1 };
+        const used = { straight: 0, crossover: 0, usbEthernet: 0 };
+        for (const c of newCables) used[c.type] = (used[c.type] || 0) + 1;
+        // If we removed the selected type, keep it selected (now there's inventory available)
+        // Actually, we should select the cable type that was just freed up
+        // This allows the user to immediately re-place the same cable type
+      }
 
       // Auto-detect console connection after removing cable
       let newConsoleLink = state.consoleLink;
@@ -226,6 +253,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         cables: newCables,
+        selectedCable: newSelectedCable,
         consoleLink: newConsoleLink,
         sessions: newSessions,
         actions: [...state.actions, { ...action, actionId: state.actions.length, gameTick: state.clock }],
@@ -391,7 +419,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         physicalAssignment,
         addressPlan,
         providedValue,
-        secondValue
+        secondValue,
+        state  // Pass full game state for ping and RIP
       );
 
       const newSessions = { ...state.sessions };

@@ -95,6 +95,7 @@ export abstract class BaseLabScene extends Phaser.Scene {
     const teardown = () => {
       this.unsub?.();
       this.scale.off('resize', onResize); // Only our listener, not other scenes'
+      this.cancelConnectionMode(); // Clear any pending connection mode
       this.destroyHud();
       this.events.off('shutdown', teardown);
       this.events.off('destroy', teardown);

@@ -129,11 +129,13 @@ export interface TerminalSession {
   pendingConfirm?: 'erase' | 'reload';
   interfaceContext?: string; // e.g., "GigabitEthernet0/0" when in config-if
   awaitingEnter: boolean;    // After "Conexión interrumpida" or "Sesión cerrada"
-  awaitingValueSelect?: {    // For ip address (needs mask), network, ping-dest
-    valueType: 'ip-address' | 'mask' | 'network' | 'ping-dest';
+  awaitingValueSelect?: {    // For ip address (needs mask), network, ping-dest, hostname
+    valueType: 'ip-address' | 'mask' | 'network' | 'ping-dest' | 'hostname';
     commandTemplate: string;
     firstValue?: string;     // For ip address: stores the IP while waiting for mask
   };
+  // Internal flag for reload confirm/cancel handling
+  __reloadConfirm?: 'confirm' | 'cancel';
 }
 
 // CLI Menu option
@@ -142,7 +144,7 @@ export interface CliMenuOption {
   label: string;
   action: 'transition' | 'value-select' | 'execute' | 'confirm' | 'show' | 'help' | 'exit-session';
   targetMode?: ExecMode;
-  valueType?: 'ip-address' | 'mask' | 'network' | 'ping-dest' | 'show-type';
+  valueType?: 'ip-address' | 'mask' | 'network' | 'ping-dest' | 'show-type' | 'hostname';
   generatesCommand?: string; // IOS command template with placeholders
   requiresConfirm?: boolean;
   subMenu?: CliMenuOption[]; // For "show..." selector

@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useGameStore, dispatch } from '@app/store';
 import type { RouterId, ExecMode, ValueListItem, TerminalSession } from '@core/types';
 import { Sprite } from './ScreenArt';
+import { getValueList } from '@core/cliMenu';
 
 interface RouterTerminalProps {
   routerId: RouterId;
@@ -23,7 +24,9 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
   const addressPlan = state.addressPlan;
   const activePc = state.activePc;
 
-  const [menuOptions, setMenuOptions] = useState<Array<{id: string; label: string}>>([]);
+  const [menuOptions, setMenuOptions] = useState<Array<{id: string; label: string; subMenu?: Array<{id: string; label: string; action: string; generatesCommand?: string; valueType?: string}>}>>([]);
+  const [showSubMenu, setShowSubMenu] = useState<{parentId: string; items: Array<{id: string; label: string; action: string; generatesCommand?: string; valueType?: string}>} | null>(null);
+  const [showSubMenuModal, setShowSubMenuModal] = useState<{parentId: string; items: Array<{id: string; label: string; action: string; generatesCommand?: string; valueType?: string}>; label: string} | null>(null);
   const [showValueSelector, setShowValueSelector] = useState<{
     valueType: string;
     items: ValueListItem[];
@@ -37,6 +40,85 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
   const outputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLButtonElement>(null);
 
+  // Ping animation: track which lines have been revealed
+  const [revealedLines, setRevealedLines] = useState<Set<number>>(new Set());
+  const animationTimeoutsRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+  const lastOutputLengthRef = useRef<number>(0);
+  const prevOutputRef = useRef<string[]>([]);
+  const isAnimatingRef = useRef<boolean>(false);
+
+  // Animate ping reply lines with delay
+  useEffect(() => {
+    if (!session) return;
+
+    const currentOutput = session.output;
+    const currentLength = currentOutput.length;
+
+    // Only run when NEW output is added (output length increases)
+    if (currentLength <= lastOutputLengthRef.current) {
+      // Output didn't grow, just clear revealedLines for lines that no longer exist
+      if (currentLength < lastOutputLengthRef.current) {
+        setRevealedLines(prev => {
+          const next = new Set(prev);
+          for (const idx of next) {
+            if (idx >= currentLength) next.delete(idx);
+          }
+          return next;
+        });
+      }
+      lastOutputLengthRef.current = currentLength;
+      prevOutputRef.current = currentOutput;
+      return;
+    }
+    lastOutputLengthRef.current = currentLength;
+
+    // Find NEW ping reply lines that haven't been revealed yet
+    // Compare with previous output to find only newly added lines
+    const prevOutput = prevOutputRef.current;
+    const startIdx = prevOutput.length; // Start from where previous output ended
+    const pingReplyIndices: number[] = [];
+    for (let i = startIdx; i < currentLength; i++) {
+      const line = currentOutput[i];
+      const isPingReply = line.startsWith('Reply from ') ||
+                          line.startsWith('Request timed out.') ||
+                          line.startsWith('Destination host unreachable.') ||
+                          line.startsWith('Ping statistics for ') ||
+                          line.startsWith('    Packets: Sent = ') ||
+                          line.startsWith('Approximate round trip times') ||
+                          line.startsWith('    Minimum = ') ||
+                          line.startsWith('    Maximum = ') ||
+                          line.startsWith('    Average = ');
+
+      if (isPingReply && !revealedLines.has(i)) {
+        pingReplyIndices.push(i);
+      }
+    }
+
+    // Reveal ping reply lines with delay (100ms between each)
+    if (pingReplyIndices.length > 0) {
+      isAnimatingRef.current = true;
+      pingReplyIndices.forEach((idx, order) => {
+        const timeout = setTimeout(() => {
+          setRevealedLines(prev => new Set([...prev, idx]));
+          // Check if this was the last one
+          if (order === pingReplyIndices.length - 1) {
+            isAnimatingRef.current = false;
+          }
+        }, order * 100); // 100ms delay between each reply
+        animationTimeoutsRef.current.set(idx, timeout);
+      });
+    }
+
+    // Update prevOutputRef for next comparison
+    prevOutputRef.current = currentOutput;
+
+    // Cleanup timeouts on unmount or when session changes
+    return () => {
+      animationTimeoutsRef.current.forEach(timeout => clearTimeout(timeout));
+      animationTimeoutsRef.current.clear();
+    };
+  }, [session?.output?.length]); // Only depend on output length, not revealedLines
+
   // Build menu options when session/mode changes
   useEffect(() => {
     if (!session || !physicalAssignment) {
@@ -49,7 +131,11 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
       const options = buildMenuOptions(session.mode, routerId, physicalAssignment);
       // Filter out help-mark (?) from main buttons, keep it as a separate key
       const mainButtons = options.filter(o => o.id !== 'help-mark');
-      setMenuOptions(mainButtons.map(o => ({ id: o.id, label: o.label })));
+      setMenuOptions(mainButtons.map(o => ({
+        id: o.id,
+        label: o.label,
+        subMenu: o.subMenu?.map(s => ({ id: s.id, label: s.label, action: s.action, generatesCommand: s.generatesCommand, valueType: s.valueType }))
+      })));
     });
   }, [session?.mode, routerId, physicalAssignment]);
 
@@ -70,7 +156,6 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
   const handleOptionClick = useCallback((optionId: string) => {
     if (awaitingEnter) {
       setAwaitingEnter(false);
-      // Re-dispatch the same option after Enter
       setTimeout(() => handleOptionClick(optionId), 0);
       return;
     }
@@ -86,18 +171,36 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
       return;
     }
 
-    if (showValueSelector) {
-      // Value selection handled separately
+    if (showValueSelector || showSubMenuModal) {
       return;
     }
 
+    // Check if this option opens a submenu
+    const option = menuOptions.find(o => o.id === optionId);
+    if (option?.subMenu && option.subMenu.length > 0) {
+      // For "show..." submenu, open as modal overlay like ValueSelector
+      if (optionId === 'show') {
+        setShowSubMenuModal({ parentId: optionId, items: option.subMenu, label: option.label });
+      } else {
+        setShowSubMenu({ parentId: optionId, items: option.subMenu });
+      }
+      return;
+    }
+
+    // If clicking a submenu item, close submenu and dispatch
+    if (showSubMenu) {
+      setShowSubMenu(null);
+    }
+
     dispatch.execCliOption(routerId, optionId);
-  }, [routerId, awaitingEnter, showConfirm, showValueSelector]);
+  }, [routerId, awaitingEnter, showConfirm, showValueSelector, showSubMenuModal, menuOptions, showSubMenu]);
 
   const handleValueSelect = useCallback((value: string) => {
     if (!showValueSelector) return;
 
     if (value === 'CANCEL') {
+      // Always tell reducer to clear awaitingValueSelect (both steps)
+      dispatch.execCliOption(routerId, 'value-select-cancel');
       setShowValueSelector(null);
       return;
     }
@@ -120,8 +223,16 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
         const isNoNetwork = showValueSelector.commandTemplate.startsWith('no network');
         dispatch.execCliOption(routerId, isNoNetwork ? 'no-network-set' : 'network-set', value);
         setShowValueSelector(null);
+      } else if (showValueSelector.valueType === 'hostname') {
+        // hostname - single value, use special optionId
+        dispatch.execCliOption(routerId, 'hostname-set', value);
+        setShowValueSelector(null);
+      } else if (showValueSelector.valueType === 'ping-dest') {
+        // ping-dest uses special optionId 'ping-set', not 'ping'
+        dispatch.execCliOption(routerId, 'ping-set', value);
+        setShowValueSelector(null);
       } else {
-        // Single value (ping-dest)
+        // Other single-value selectors (fallback)
         dispatch.execCliOption(routerId, showValueSelector.commandTemplate.split(' ')[0], value);
         setShowValueSelector(null);
       }
@@ -131,6 +242,15 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
       setShowValueSelector(null);
     }
   }, [showValueSelector, addressPlan, routerId]);
+
+  const handleSubmenuModalSelect = useCallback((itemId: string) => {
+    setShowSubMenuModal(null);
+    dispatch.execCliOption(routerId, itemId);
+  }, [routerId]);
+
+  const handleSubmenuModalCancel = useCallback(() => {
+    setShowSubMenuModal(null);
+  }, []);
 
   // Check for pending confirmations and value selections after dispatch
   useEffect(() => {
@@ -147,7 +267,21 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
     } else {
       setAwaitingEnter(false);
     }
-  }, [session?.pendingConfirm, session?.awaitingEnter]);
+
+    // Sync awaitingValueSelect from session to local state
+    if (session.awaitingValueSelect && !showValueSelector) {
+      const vs = session.awaitingValueSelect;
+      const items = getValueList(vs.valueType as any, addressPlan!);
+      setShowValueSelector({
+        valueType: vs.valueType,
+        items: [...items, { value: 'CANCEL', label: 'Cancelar', description: 'Volver' }],
+        commandTemplate: vs.commandTemplate,
+        firstValue: vs.firstValue,
+      });
+    } else if (!session.awaitingValueSelect && showValueSelector) {
+      setShowValueSelector(null);
+    }
+  }, [session?.pendingConfirm, session?.awaitingEnter, session?.awaitingValueSelect, addressPlan, showValueSelector]);
 
   const handlePuttyOpen = () => {
     const pc = state.pcs.find((p: { id: string; comPort: number }) => p.id === activePc);
@@ -229,9 +363,29 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
 
       {/* Output area */}
       <div className="terminal-output" ref={outputRef} role="log" aria-live="polite" aria-label="Salida del terminal">
-        {session.output.map((line: string, i: number) => (
-          <div key={i} className="output-line">{line}</div>
-        ))}
+        {/* Confirmation dialog at TOP of output area (before history lines) */}
+        {showConfirm && (
+          <div className="confirm-dialog-output" key="confirm-dialog">
+            <ConfirmDialog
+              action={showConfirm}
+              onConfirm={() => handleOptionClick('confirm')}
+              onCancel={() => handleOptionClick('cancel')}
+            />
+          </div>
+        )}
+        {session.output.map((line: string, i: number) => {
+          const isPingReply = line.startsWith('Reply from ') ||
+                            line.startsWith('Request timed out.') ||
+                            line.startsWith('Destination host unreachable.') ||
+                            (line.startsWith('Ping statistics for ') && i > 0 && session.output[i-1]?.startsWith('Reply from '));
+
+          // Show immediately if not a ping reply, or if revealed
+          if (!isPingReply || revealedLines.has(i)) {
+            return <div key={i} className="output-line">{line}</div>;
+          }
+          // For ping replies not yet revealed, show empty line (placeholder)
+          return <div key={i} className="output-line ping-reply-pending" />;
+        })}
         {session.awaitingEnter && <div className="output-line awaiting-enter">▌</div>}
       </div>
 
@@ -246,11 +400,12 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
             label={showValueSelector.valueType === 'mask' ? `Máscara para ${showValueSelector.firstValue}` : 'Seleccione un valor'}
           />
         )}
-        {showConfirm && (
-          <ConfirmDialog
-            action={showConfirm}
-            onConfirm={() => handleOptionClick('confirm')}
-            onCancel={() => handleOptionClick('cancel')}
+        {showSubMenuModal && (
+          <SubmenuModal
+            items={showSubMenuModal.items}
+            onSelect={handleSubmenuModalSelect}
+            onCancel={handleSubmenuModalCancel}
+            label={showSubMenuModal.label}
           />
         )}
         {awaitingEnter && (
@@ -258,31 +413,48 @@ export const RouterTerminal: React.FC<RouterTerminalProps> = ({ routerId, onClos
         )}
       </div>
 
-      {/* Menu buttons */}
+      {/* Menu buttons with inline submenu */}
       <div className="terminal-menu" role="menu" aria-label="Comandos disponibles">
-        {menuOptions.map((opt, i) => (
-          <button
-            key={opt.id}
-            ref={i === 0 ? inputRef : undefined}
-            className="menu-btn"
-            onClick={() => handleOptionClick(opt.id)}
-            disabled={!isConnected || awaitingEnter || !!showConfirm || !!showValueSelector}
-            role="menuitem"
-            tabIndex={0}
-          >
-            {opt.label}
-          </button>
-        ))}
-        {/* Help (?) button always available */}
-        <button
-          className="menu-btn help-btn"
-          onClick={() => handleOptionClick('help-mark')}
-          disabled={!isConnected || awaitingEnter || !!showConfirm || !!showValueSelector}
-          role="menuitem"
-          aria-label="Ayuda contextual"
-        >
-          <Sprite asset="ui/icon_help" />
-        </button>
+        {menuOptions.map((opt, i) => {
+          const isSubMenuOpen = showSubMenu !== null && showSubMenu.parentId === opt.id;
+          // Disable buttons when modal is open or when another inline submenu is open
+          const isDisabled = !isConnected || awaitingEnter || !!showConfirm || !!showValueSelector || !!showSubMenuModal || (showSubMenu !== null && !isSubMenuOpen);
+          return (
+            <div key={opt.id} className="menu-item-wrapper">
+              <button
+                ref={i === 0 && !showSubMenu && !showSubMenuModal ? inputRef : undefined}
+                className="menu-btn"
+                onClick={() => handleOptionClick(opt.id)}
+                disabled={isDisabled}
+                role="menuitem"
+                tabIndex={0}
+                aria-expanded={!!(opt.subMenu && isSubMenuOpen)}
+                aria-haspopup={!!opt.subMenu}
+              >
+                {opt.label}{opt.subMenu && ' …'}
+              </button>
+              {isSubMenuOpen && opt.subMenu && opt.id !== 'show' && (
+                <div className="submenu-inline" role="menu">
+                  {opt.subMenu.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      className="menu-btn submenu-item"
+                      onClick={() => handleOptionClick(item.id)}
+                      disabled={!isConnected || awaitingEnter || !!showConfirm || !!showValueSelector || !!showSubMenuModal}
+                      role="menuitem"
+                      tabIndex={0}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                  <button className="menu-btn submenu-item submenu-cancel" onClick={() => setShowSubMenu(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -359,9 +531,9 @@ const ValueSelector: React.FC<ValueSelectorProps> = ({ items, onSelect, onCancel
   <div className="value-selector" role="dialog" aria-modal="true" aria-label={label}>
     <div className="selector-header">{label}</div>
     <div className="selector-list" role="listbox">
-      {items.map(item => (
+      {items.map((item, idx) => (
         <button
-          key={item.value}
+          key={`${item.value}-${idx}`}
           className="selector-item"
           onClick={() => onSelect(item.value)}
           role="option"
@@ -371,6 +543,34 @@ const ValueSelector: React.FC<ValueSelectorProps> = ({ items, onSelect, onCancel
           {item.description && <span className="item-desc">{item.description}</span>}
         </button>
       ))}
+    </div>
+  </div>
+);
+
+interface SubmenuModalProps {
+  items: Array<{id: string; label: string; action: string; generatesCommand?: string; valueType?: string}>;
+  onSelect: (itemId: string) => void;
+  onCancel: () => void;
+  label: string;
+}
+
+const SubmenuModal: React.FC<SubmenuModalProps> = ({ items, onSelect, onCancel, label }) => (
+  <div className="value-selector submenu-modal" role="dialog" aria-modal="true" aria-label={label}>
+    <div className="selector-header">{label}</div>
+    <div className="selector-list" role="menu">
+      {items.map((item, idx) => (
+        <button
+          key={`${item.id}-${idx}`}
+          className="selector-item"
+          onClick={() => onSelect(item.id)}
+          role="menuitem"
+        >
+          <span className="item-value">{item.label}</span>
+        </button>
+      ))}
+      <button className="selector-item selector-cancel" onClick={onCancel} role="menuitem">
+        <span className="item-value">Cancelar</span>
+      </button>
     </div>
   </div>
 );

@@ -78,14 +78,7 @@ export function LabShell() {
               ))}
             </>
           )}
-          {connectedRouter && (
-            <button className='lab-nav' onClick={dispatch.openTerminal}>
-              <Sprite asset='props/icon_terminal' />
-              <span>Terminal ({connectedRouter})</span>
-              <Sprite asset='ui/arrow_next' />
-            </button>
-          )}
-          <span className='lab-spacer' />
+                    <span className='lab-spacer' />
           {/* Cable selector: SAME in cage and PC views */}
           {CABLES.map(c => (
             <button

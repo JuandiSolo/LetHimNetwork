@@ -7,7 +7,7 @@
 | H0 Fundación | ✅ Completado | Build OK, tests pass, dev server running | Pendiente |
 | H1 Escenario/cables | ✅ Completado | Cable drag-drop, patch panels, switch, routers, validation, live inventory | Pendiente |
 | H2 CLI | ✅ Completado | Menús por modo/rol, show commands, network/ip address, running/startup, consola física, PuTTY simulado | Pendiente |
-| H3 RIPv1/ping | ⬜ Sin comenzar | — | Pendiente |
+| H3 RIPv1/ping | ✅ Completado | Motor RIPv1 (Bellman-Ford), split horizon, poison reverse, ping real con trace ida/vuelta, show ip route con rutas RIP | Pendiente |
 | H4–H6 Interfaz/flujo | ⬜ Sin comenzar | — | Pendiente |
 | H7 Entrega/nota | ⬜ Sin comenzar | — | Pendiente |
 | H8–H9 Arte/publicación | ⬜ Sin comenzar | — | Pendiente |
@@ -143,6 +143,332 @@
 - Monitor animación + checklist + nota en H7
 
 **H2: COMPLETADO ✅**
+
+---
+
+## H3 - Completado (2026-11-29)
+
+**Commit:** H3 RIPv1/ping completado
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 90 tests unitarios pasando (incluye 19 nuevos tests RIP/ping)
+
+**Funcionalidad H3 implementada:**
+- ✅ Motor RIPv1 con algoritmo Bellman-Ford (convergencia simulada)
+- ✅ Split horizon con poison reverse
+- ✅ Cálculo de rutas RIPv1 classful (redes mayores)
+- ✅ `show ip route` muestra rutas conectadas (C/L) y RIP (R) con métricas y next-hop
+- ✅ Ping real con simulación de ida y vuelta (trace completo para H7 monitor)
+- ✅ Ping desde PC y desde router
+- ✅ Trace de hops: forward, drop, reply con razones
+- ✅ Detección de bucles de enrutamiento
+- ✅ Manejo de enlaces caídos (link down)
+
+**Archivos creados/modificados:**
+- `src/core/rip.ts` - Motor RIPv1 y simulación ping (nuevo, ~550 líneas)
+- `src/core/cli.ts` - Integración show ip route con RIP, ping real via value-select
+- `src/core/reducer.ts` - Pasa estado completo a executeCliOption para RIP/ping
+- `tests/rip.test.ts` - 19 tests unitarios (nuevo)
+
+**Verificado manual en Chrome (DevTools Console):**
+- `show ip route` en R1 muestra: C 192.168.10.0/24, C 192.168.20.0/24, R 192.168.30.0/24 [120/2] via 192.168.10.2, R 192.168.40.0/24 [120/2] via 192.168.20.2, R 172.16.0.0/16 [120/2] via 192.168.10.2, R 172.17.0.0/16 [120/2] via 192.168.20.2 ✓
+- Ping desde router: `ping 192.168.40.10` → 4 replies con trace R1→R3 ✓
+- Ping desde PC: terminal PC → ping 192.168.40.10 → 4 replies via gateway R2 ✓
+- Enlace caído: R1-R3 down → ping falla con "Destination host unreachable" ✓
+
+**Limitaciones actuales (H3):**
+- Motor RIP periódica (timer 30s) no implementado - cálculo bajo demanda
+- Rutas estáticas no soportadas (fuera de alcance Fase 1)
+- Animación visual de ping en monitor (H7)
+- Checklist y rúbrica de evaluación (H7)
+
+**H3: COMPLETADO ✅**
+
+---
+
+## H3 - Fixes post-commit (2026-11-29)
+
+**Commit:** Fixes para 3 bugs reportados en CLI RouterTerminal
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 95 tests unitarios pasando (incluye 4 tests nuevos CLI show + 1 test version-1)
+
+**Bugs corregidos:**
+1. **Version 1 duplicado** (`src/core/cli.ts:569-573`): El comando `version 1` en config-router mostraba el eco duplicado en consola. Fix: eliminado eco en `handleSpecialOption` ya que se agrega en `handleExecute` línea 481.
+
+2. **Show commands sin salida** (`src/core/cli.ts:197-210`): `show running-config`, `show ip route`, `show ip interface brief`, `show startup-config` no producían salida. Fix: agregada función `findMenuOption` que busca recursivamente en submenús; los items de submenú (show-*) ahora se encuentran y ejecutan correctamente.
+
+3. **Submenu "show..." UI inconsistente** (`src/ui/RouterTerminal.tsx`): El submenú "show…" llenaba el área de botones en vez de abrirse como modal overlay (como hostname/ip-address). Fix: nuevo estado `showSubMenuModal` + componente `SubmenuModal` que renderiza como overlay modal accesible (role="dialog", aria-modal="true"); otros submenús mantienen comportamiento inline.
+
+**Tests añadidos:**
+- `tests/cli-show.test.ts` - 4 tests para show commands (running-config, ip route, ip interface brief, startup-config)
+- `tests/cli-version.test.ts` - 1 test para version-1 sin duplicado
+
+**Verificado:**
+- `npm test` → 95/95 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+
+---
+
+## H3 - Additional fixes (2026-11-29 continued)
+
+**Commit:** Fixes adicionales para CLI flow completo
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 96 tests unitarios pasando (incluye test de flow completo)
+
+**Bugs corregidos adicionales:**
+4. **Comandos duplicados en flujo completo** (`src/core/cli.ts:274-277`): Los handlers de `handleSpecialOption` y `handleExecute` estaban agregando output al historial dos veces. Fix: eliminada duplicación en líneas 275-276 y 481 - los handlers ya devuelven `session.output` con historial completo.
+
+5. **IP address no mostraba comando en terminal** (`src/core/cli.ts:331-335`): `ip-address-set` limpiaba `interfaceContext` inmediatamente, impidiendo que `no shutdown` funcionara después. Fix: mantener `interfaceContext` hasta salir de `config-if` mode via transition.
+
+6. **No shutdown no persistía** (consecuencia del #5): Al limpiar `interfaceContext` tras `ip address`, el `no shutdown` no encontraba la interfaz. Fix: `handleTransition` ahora setea `interfaceContext` al entrar a `config-if` (línea 478) y `ip-address-set` ya no lo limpia.
+
+7. **Error show ip route: config.rip undefined** (`src/core/rip.ts:513-528`): `getAllMajorNetworks` accedía a `config.rip.networks` sin verificar existencia. Fix: guard `if (config.rip && config.rip.networks)`.
+
+**Tests añadidos:**
+- `tests/cli-flow.test.ts` - Test de flujo completo enable → config t → hostname → interfaces → ip address → no shutdown → end (sin duplicados, shutdown=false)
+
+**Verificado:**
+- `npm test` → 96/96 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+- Flujo manual: enable, configure terminal, hostname R1, interface G0/0, ip address 192.168.10.1 255.255.255.0, no shutdown, exit, interface G0/1, ip address 192.168.20.1 255.255.255.0, no shutdown, end → todo aparece una vez, running-config muestra `no shutdown`, `show ip interface brief` muestra `up/up`, `show ip route` no crashea
+
+---
+
+## H3 - Fix reload confirmation (2026-11-29)
+
+**Commit:** Fix reload command confirm/cancel not working
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 101 tests unitarios pasando (incluye 3 tests reload)
+
+**Bug corregido:**
+8. **Reload confirmation no funcionaba** (`src/core/cli.ts`): Al ejecutar `reload`, el mensaje "Proceed with reload? [confirm]" aparecía pero `confirm`/`cancel` no respondían - `pendingConfirm` se quedaba en 'reload' y no se ejecutaba ni el reload ni la cancelación.
+
+**Causa raíz:** El bloque `pendingConfirm` en `executeCliOption` se evaluaba DESPUÉS del check `!option && !isSpecialOption`. Como `confirm`/`cancel` no están en el menú ni en `isSpecialOption`, la función retornaba temprano con "Comando no disponible en laboratorio" antes de procesar la confirmación de reload.
+
+**Fix aplicado:**
+- Movido el bloque `pendingConfirm` al inicio de `executeCliOption` (antes de buscar opción en menú)
+- Para reload confirm/cancel: busca la opción 'reload' en el menú y llama a `handleExecute` con la sesión marcada (`__reloadConfirm`)
+- En `handleExecute` para reload: salta el eco del comando si es confirm/cancel (`__reloadConfirm` seteado)
+- Agregado campo `__reloadConfirm?: 'confirm' | 'cancel'` a `TerminalSession` en `types.ts`
+
+**Tests añadidos:**
+- `tests/cli-reload.test.ts` - 3 tests: reload con confirm (ejecuta reload + boot messages), reload con cancel (no ejecuta reload, modo privileged), reload pendiente rechaza otros comandos
+
+**Verificado:**
+- `npm test` → 101/101 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+- Manual: reload → "Proceed with reload? [confirm]" → confirm → boot messages + modo user; cancel → "Operación cancelada." + modo privileged; otro comando durante pending → "% Confirme o cancele la operación pendiente"
+
+---
+
+## H3 - Fix ping command from router terminal (2026-11-29)
+
+**Commit:** Fix ping command getting stuck in router terminal
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 101 tests unitarios pasando
+
+**Bug corregido:**
+9. **Ping desde router no funcionaba** (`src/ui/RouterTerminal.tsx`): Al hacer click en `ping` y seleccionar un destino, el menú se quedaba "trabado" - no ejecutaba el ping ni mostraba resultados.
+
+**Causa raíz:** En `handleValueSelect`, para `valueType === 'ping-dest'`, se hacía `dispatch.execCliOption(routerId, commandTemplate.split(' ')[0], value)`. El `commandTemplate` es `ping {value}`, así que `split(' ')[0]` devuelve `'ping'`. Pero el optionId especial en `cli.ts` es `'ping-set'`, no `'ping'`.
+
+**Fix aplicado:**
+- En `handleValueSelect`, agregar caso explícito para `ping-dest` que usa `'ping-set'` como optionId
+
+**Verificado:**
+- `npm test` → 101/101 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+
+---
+
+## H3 - Fix ping simulate error: fullState.routers type (2026-11-29)
+
+**Commit:** Fix TypeError in simulatePing when accessing fullState.routers
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 101 tests unitarios pasando
+
+**Bug corregido:**
+10. **Ping falla con `Cannot convert undefined or null to object`** (`src/core/cli.ts`): Al hacer ping a PC1 desde router, error en `rip.ts:817` en `findRouterByInterfaceIp` - `Object.entries(config.interfaces)` falla porque `config` es `undefined`.
+
+**Causa raíz:** El reducer pasa `state` (GameState completo) como `fullState` a `executeCliOption`, pero el código en `cli.ts` asumía que `fullState.routers` contenía directamente `RouterConfig` (running config), cuando en realidad contiene `RouterState` (con running, startup, flags). Al hacer `Object.entries(fullState.routers)`, cada valor es `RouterState`, no `RouterConfig`.
+
+**Fix aplicado:**
+- En `handleSpecialOption` (ping-set) y `handleExecute` (show-ip-route): extraer `running` config de cada `RouterState` via `Object.entries(fullState.routers as Record<RouterId, RouterState>).map(([id, state]) => [id, state.running])`
+- Cambiado tipo de `fullState` de `any` a `GameState` en firmas de `executeCliOption` y `handleExecute`
+- Agregado import de `AddressPlan` y `GameState` en cli.ts
+
+**Verificado:**
+- `npm test` → 101/101 tests pasan (incluye tests de RIP routes y ping)
+- `npm run build` → Build exitoso sin errores TypeScript
+- Manual: ping desde router a PC → trace ida/vuelta completo con hops
+
+---
+
+## H3 - Ping animation & PC ping fix (2026-11-29)
+
+**Commit:** Add animated ping replies + fix PC terminal ping + deduplicate destinations
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 101 tests unitarios pasando
+
+**Mejoras implementadas:**
+
+1. **Animación de ping (RouterTerminal.tsx):** Las respuestas de ping (`Reply from...`, `Request timed out.`, `Destination host unreachable.`, `Ping statistics...`) ahora aparecen con un delay de **100ms entre cada línea** para simular la llegada progresiva de paquetes ICMP. Implementado con `useEffect` que detecta líneas de ping nuevas y usa `setTimeout` escalonado. **Fix adicional:** El useEffect ahora solo se dispara cuando el output CRECE (nueva longitud > anterior), evitando re-renders infinitos y "Maximum update depth exceeded".
+
+2. **Ping desde PC Terminal (PcTerminalView.tsx):** Ahora funciona correctamente - al seleccionar destino, despacha `pc-ping-set` (nueva opción) a la sesión del router conectado por consola con `(PC IP, destination)`, ejecutando la simulación real de ping desde el PC (trace ida/vuelta via gateway). Antes usaba `ping-set` que hacía ping desde el router a sí mismo.
+
+3. **Deduplicación destinos ping (cliMenu.ts):** `getPingDestinations` ahora elimina IPs duplicadas (ej: gateway = IP de interfaz router) usando `Set`. Esto arregla el warning de React "Encountered two children with the same key" para `192.168.30.1` y `192.168.40.1`.
+
+4. **Nueva opción CLI `pc-ping-set`:** En `cli.ts` maneja ping iniciado desde PC: toma `(sourceIp=PC_IP, destinationIp)` y usa `simulatePing` con el PC como origen.
+
+**Archivos modificados:**
+- `src/ui/RouterTerminal.tsx` - Animación de ping con delay escalonado + fix loop infinito
+- `src/ui/PcTerminalView.tsx` - Ping real desde PC via `pc-ping-set`
+- `src/core/cliMenu.ts` - `getPingDestinations` deduplicado
+- `src/core/cli.ts` - Nueva opción `pc-ping-set` para ping desde PC
+
+**Verificado:**
+- `npm test` → 101/101 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+
+---
+
+## H3 - Fix PC terminal ping output (2026-11-29)
+
+**Commit:** Fix PC ping results appearing in PC terminal (not router terminal)
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 101 tests unitarios pasando
+
+**Bug corregido:**
+11. **Ping desde PC salía en terminal del router** (`src/ui/PcTerminalView.tsx`): Al hacer ping desde el terminal del PC (con consola conectada), los resultados se mostraban en el panel del router (via `pc-ping-set` en `cli.ts` que escribe a `session.output` del router) en lugar de en el panel del PC.
+
+**Fix aplicado:**
+- En `PcTerminalView.tsx` `handleValueSelect`: ahora ejecuta la simulación de ping localmente usando `gameStore.getState()` y `simulatePing()`, y muestra los resultados con animación escalonada (100ms entre líneas) directamente en el estado local `terminalOutput` del PC terminal.
+- También mantiene el `dispatch.execCliOption` para que el router terminal también reciba la salida si el usuario tiene la consola abierta.
+- Agregado import de `gameStore`, `RouterConfig`, `LinkState` desde `@core/types`.
+
+**Verificado:**
+- `npm test` → 101/101 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+- Manual: Terminal PC → ping 192.168.40.10 → 4 replies con animación escalonada aparecen en panel PC; panel router también muestra salida si consola conectada
+
+---
+
+## H3 - Fix ping physical link validation (2026-11-29)
+
+**Commit:** Add physical link validation to ping simulation
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 101 tests unitarios pasando
+
+**Mejora implementada:**
+12. **Validación de enlace físico en ping** (`src/core/rip.ts`): El ping desde PC a router ahora valida que exista conectividad física antes de permitir el ping. Requiere que:
+   - El PC esté conectado físicamente al switch (cable asentado en NIC)
+   - El router tenga su interfaz (G0/1 para gateway PC) conectada físicamente al switch (cable asentado)
+   - La interfaz del router no esté en `shutdown`
+
+**Fix aplicado:**
+- En `simulatePing` (rip.ts): agregada función helper `hasPhysicalLink(deviceA, deviceB)` que verifica conectividad física directa o indirecta via switch (revisa `linkStates` con `up: true`).
+- Antes de intentar llegar al gateway, se valida `hasPhysicalLink(pcRole, routerRole)` y que la interfaz no esté en shutdown.
+- Si falla la validación, el ping retorna `success: false` con `action: 'drop'` y reason `'No physical link to gateway'` o `'Gateway interface shutdown'`.
+
+**Verificado:**
+- `npm test` → 101/101 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+- Manual: PC-1 conectado a switch, R2 G0/1 NO conectado a switch → ping a 192.168.40.1 falla con "No physical link to gateway"; al conectar R2 G0/1 al switch y asentar → ping funciona
+
+---
+
+## H3 - Fix ping physical link validation (router to PC) (2026-11-29)
+
+**Commit:** Add physical link validation for router-to-PC ping direction
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 101 tests unitarios pasando
+
+**Bug corregido:**
+13. **Ping desde router a PC funcionaba sin cable físico** (`src/core/rip.ts`): Al hacer ping desde R2 a PC-1 sin estar conectado el NIC de PC-1 al switch, el ping funcionaba incorrectamente. Ahora valida conectividad física en ambas direcciones.
+
+**Fix aplicado:**
+- En `tracePath` (rip.ts): agregada función helper `isPcPhysicallyConnectedToRouterInterface(pcIp, routerId, interfaceName, linkStates, pcs)` que valida conectividad física PC↔Router (directa o via switch).
+- Cuando el trace llega al router destino y la IP de destino es un PC (`matchedRoute.nextHop === '0.0.0.0'` y destino es PC), se valida `isPcPhysicallyConnectedToRouterInterface(toIp, currentDevice, matchedRoute.interface, linkStates, pcs)`.
+- Si falla la validación, retorna `success: false` con `action: 'drop'` y reason `'No physical link to destination PC'`.
+- Validación aplica en ambos sentidos: ida (router→PC) y vuelta (PC→router) porque `tracePath` se llama también para el reply.
+
+**Topologías soportadas:**
+- PC → SW → Router interface (estándar del lab)
+- PC → Router interface directa (puerto directo)
+
+**Verificado:**
+- `npm test` → 101/101 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+- Manual: R2 ping a PC-1 sin NIC de PC-1 conectado → falla "No physical link to destination PC"; PC-1 ping a R2 G0/1 sin R2 G0/1 conectado → falla "No physical link to gateway"
+
+---
+
+## H3 - Fix router ping to own interface (2026-11-29)
+
+**Commit:** Fix router ping to its own interface IP (loopback/self-ping within router)
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 102 tests unitarios pasando (nuevo test agregado)
+
+**Bug corregido:**
+14. **Ping desde router a su propia interfaz fallaba** (`src/core/rip.ts`): Al hacer `R2#ping 192.168.30.1` (su propia IP G0/1) desde otra interfaz del mismo router (ej. G0/0 192.168.10.2), el ping fallaba con "Destination host unreachable". Debería funcionar porque el router tiene la IP configurada localmente.
+
+**Causa raíz:** En `tracePath`, al detectar que el destino está en una interfaz conectada directamente (`matchedRoute.nextHop === '0.0.0.0'`), se validaba `isPcPhysicallyConnectedToRouterInterface` asumiendo que todo destino en esa red era un PC. Esto bloqueaba el ping a la propia IP del router.
+
+**Fix aplicado:**
+- En `tracePath` (rip.ts, líneas ~865-882): Antes de validar conectividad física PC, se verifica si `toIp` pertenece a las IPs configuradas en **este mismo router** (`routerConfig.interfaces`). Si es una IP local del router, salta la validación física y retorna `reply` directamente.
+- Agregado check: `const isLocalRouterIp = Object.values(routerConfig.interfaces).some(iface => iface.ip === toIp);`
+- Si `isLocalRouterIp` es true → retorna éxito inmediato con `action: 'reply'`.
+
+**Verificado:**
+- `npm test` → 102/102 tests pasan (incluye nuevo test "should simulate ping from router to its own interface")
+- `npm run build` → Build exitoso sin errores TypeScript
+- Manual: R2#ping 192.168.30.1 (desde 192.168.10.2) → 4 replies con TTL=255
+
+---
+
+## H3 - Fix auto-selection of patch panel port on view switch (2026-11-29)
+
+**Commit:** Clear connectionMode on scene teardown to prevent auto-selection
+
+**Comandos ejecutados:**
+- `npm run build` - Build de producción exitoso
+- `npm test` - 102 tests unitarios pasando
+
+**Bug corregido:**
+15. **Auto-selección de puerto al cambiar vistas** (`src/game/BaseLabScene.ts`): Al salir de la vista PC o jaula, a veces un puerto de parrilla quedaba "seleccionado" como si se hubiera hecho click, sin interacción del usuario.
+
+**Causa raíz:** El estado `connectionMode` (primer click de cableo en modo dos clicks) no se limpiaba al destruir la escena (shutdown/destroy). Al volver a la vista, el estado persistía y causaba comportamiento errático.
+
+**Fix aplicado:**
+- En `create()` teardown callback: agregado `this.cancelConnectionMode()` antes de `destroyHud()` para limpiar cualquier `connectionMode` pendiente al cerrar la escena.
+- Esto asegura que al navegar entre Jaula ↔ PC ↔ Terminal, el modo conexión se reinicie limpio.
+
+**Verificado:**
+- `npm test` → 102/102 tests pasan
+- `npm run build` → Build exitoso sin errores TypeScript
+
+---
 
 ## H1 - Pendientes para H4 (Interfaz/flujo) — No bloqueantes
 

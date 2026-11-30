@@ -13,8 +13,11 @@ import type {
   ValueListItem,
   GameState,
   PhysicalAssignment,
+  LinkState,
+  AddressPlan,
 } from './types';
 import { buildMenuOptions, getValueList, getConfiguredNetworks, getShowTypes, createEmptyRouterConfig, createInitialRouterState } from './cliMenu';
+import { calculateRoutingTable, simulatePing, PingTrace } from './rip';
 
 // ==================== CONFIG TEXT GENERATION ====================
 
@@ -98,9 +101,16 @@ export function deriveIpInterfaceBrief(config: RouterConfig, routerRole: RouterI
 }
 
 /**
- * Generates "show ip route" output (connected routes only for H2).
+ * Generates "show ip route" output (connected + RIP routes).
  */
-export function deriveIpRoute(config: RouterConfig, routerRole: RouterId): string[] {
+export function deriveIpRoute(
+  config: RouterConfig,
+  routerRole: RouterId,
+  allRouterConfigs?: Record<RouterId, RouterConfig>,
+  physicalAssignment?: PhysicalAssignment,
+  addressPlan?: any,
+  linkStates?: LinkState[]
+): string[] {
   const lines: string[] = [];
   lines.push('Codes: L - local, C - connected, S - static, R - RIP');
   lines.push('       M - mobile, B - BGP, D - EIGRP, EX - EIGRP external');
@@ -108,18 +118,41 @@ export function deriveIpRoute(config: RouterConfig, routerRole: RouterId): strin
   lines.push('       E1 - OSPF external type 1, E2 - OSPF external type 2');
   lines.push('');
 
-  for (const [name, iface] of Object.entries(config.interfaces)) {
-    if (iface.ip && iface.mask && !iface.shutdown) {
-      const network = getNetworkAddress(iface.ip, iface.mask);
-      lines.push(`C    ${network}/${cidrFromMask(iface.mask)} is directly connected, ${name}`);
-      lines.push(`L    ${iface.ip}/32 is directly connected, ${name}`);
-    }
-  }
+  // If we have full topology info, calculate full routing table
+  if (allRouterConfigs && physicalAssignment && linkStates) {
+    const routes = calculateRoutingTable(routerRole, config, allRouterConfigs, physicalAssignment, addressPlan || {}, linkStates);
 
-  // RIP routes would be added in H3
-  if (config.rip.enabled && config.rip.networks.length > 0) {
-    lines.push('');
-    lines.push('RIP routes not simulated in H2 (see H3)');
+    // Sort: Connected first, then RIP, by network
+    routes.sort((a, b) => {
+      if (a.type !== b.type) {
+        const typeOrder = { 'C': 0, 'L': 1, 'R': 2 };
+        return (typeOrder[a.type as keyof typeof typeOrder] || 99) - (typeOrder[b.type as keyof typeof typeOrder] || 99);
+      }
+      return a.network.localeCompare(b.network);
+    });
+
+    for (const route of routes) {
+      const prefixLen = cidrFromMask(route.mask);
+      if (route.type === 'C' || route.type === 'L') {
+        lines.push(`${route.type}    ${route.network}/${prefixLen} is directly connected, ${route.interface}`);
+      } else if (route.type === 'R') {
+        lines.push(`R    ${route.network}/${prefixLen} [120/${route.metric}] via ${route.nextHop}, ${route.interface}`);
+      }
+    }
+  } else {
+    // Fallback: only connected routes (H2 behavior)
+    for (const [name, iface] of Object.entries(config.interfaces)) {
+      if (iface.ip && iface.mask && !iface.shutdown) {
+        const network = getNetworkAddress(iface.ip, iface.mask);
+        lines.push(`C    ${network}/${cidrFromMask(iface.mask)} is directly connected, ${name}`);
+        lines.push(`L    ${iface.ip}/32 is directly connected, ${name}`);
+      }
+    }
+
+    if (config.rip.enabled && config.rip.networks.length > 0) {
+      lines.push('');
+      lines.push('RIP routes require full topology (H3)');
+    }
   }
 
   return lines;
@@ -153,9 +186,23 @@ export interface CliExecutionResult {
   newRouterState: RouterState;
   newSession: TerminalSession;
   outputLines: string[];
-  awaitingValueSelect?: { valueType: 'ip-address' | 'mask' | 'network' | 'ping-dest'; firstValue?: string; commandTemplate: string };
+  awaitingValueSelect?: { valueType: 'ip-address' | 'mask' | 'network' | 'ping-dest' | 'hostname'; firstValue?: string; commandTemplate: string };
   awaitingConfirm?: 'erase' | 'reload';
   sessionClosed?: boolean;
+}
+
+/**
+ * Finds a menu option by ID, searching top-level and submenus recursively.
+ */
+function findMenuOption(menuOptions: CliMenuOption[], optionId: string): CliMenuOption | undefined {
+  for (const opt of menuOptions) {
+    if (opt.id === optionId) return opt;
+    if (opt.subMenu) {
+      const found = findMenuOption(opt.subMenu, optionId);
+      if (found) return found;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -168,16 +215,55 @@ export function executeCliOption(
   session: TerminalSession,
   optionId: string,
   physicalAssignment: PhysicalAssignment,
-  addressPlan: any, // AddressPlan
+  addressPlan: AddressPlan,
   providedValue?: string, // For value selectors (ip, mask, network, ping)
-  secondValue?: string    // For ip address (mask)
+  secondValue?: string,    // For ip address (mask)
+  fullState?: GameState          // Full game state for ping and RIP
 ): CliExecutionResult {
+  // Handle pending confirmations FIRST - before any other processing
+  // This allows confirm/cancel to work even though they're not in the menu
+  if (session.pendingConfirm) {
+    const newRouterState = deepClone(routerState);
+    const newSession = deepClone(session);
+    const outputLines: string[] = [];
+
+    // For 'reload', the confirmation is handled in handleExecute
+    if (session.pendingConfirm === 'reload' && (optionId === 'confirm' || optionId === 'cancel')) {
+      // Mark the session so handleExecute knows this is a confirm/cancel for reload
+      newSession.__reloadConfirm = optionId;
+      // Fall through to handleExecute by finding the reload menu option
+      const mode = session.mode;
+      const menuOptions = buildMenuOptions(mode, routerId, physicalAssignment);
+      const reloadOption = findMenuOption(menuOptions, 'reload');
+      if (reloadOption) {
+        return handleExecute(reloadOption, routerId, newRouterState, newSession, outputLines, addressPlan, physicalAssignment, fullState);
+      }
+    } else if (optionId === 'confirm') {
+      const result = handleConfirm(routerId, newRouterState, newSession, outputLines, physicalAssignment);
+      result.newSession.output = [...newSession.output, ...result.outputLines];
+      return result;
+    } else if (optionId === 'cancel') {
+      newSession.pendingConfirm = undefined;
+      outputLines.push('Operación cancelada.');
+      newSession.output = [...newSession.output, ...outputLines];
+      return { newRouterState, newSession, outputLines: newSession.output };
+    } else {
+      newSession.output = [...newSession.output, ...outputLines, '% Confirme o cancele la operación pendiente'];
+      return {
+        newRouterState,
+        newSession,
+        outputLines: newSession.output,
+        awaitingConfirm: session.pendingConfirm,
+      };
+    }
+  }
+
   const mode = session.mode;
   const menuOptions = buildMenuOptions(mode, routerId, physicalAssignment);
-  const option = menuOptions.find(o => o.id === optionId);
+  const option = findMenuOption(menuOptions, optionId);
 
   // Special optionIds for second-step value selections (not in menu)
-  const isSpecialOption = optionId === 'ip-address-set' || optionId === 'network-set' || optionId === 'no-network-set';
+  const isSpecialOption = optionId === 'ip-address-set' || optionId === 'network-set' || optionId === 'no-network-set' || optionId === 'value-select-cancel' || optionId === 'hostname-set' || optionId === 'ping-set' || optionId === 'pc-ping-set';
 
   if (!option && !isSpecialOption) {
     return {
@@ -191,22 +277,14 @@ export function executeCliOption(
   const newSession = deepClone(session);
   const outputLines: string[] = [];
 
-  // Handle pending confirmations first
-  if (session.pendingConfirm) {
-    if (optionId === 'confirm') {
-      return handleConfirm(routerId, newRouterState, newSession, outputLines, physicalAssignment);
-    } else if (optionId === 'cancel') {
-      newSession.pendingConfirm = undefined;
-      outputLines.push('Operación cancelada.');
-      return { newRouterState, newSession, outputLines };
-    } else {
-      return {
-        newRouterState,
-        newSession,
-        outputLines: ['% Confirme o cancele la operación pendiente'],
-        awaitingConfirm: session.pendingConfirm,
-      };
-    }
+  // Prepend existing session output so history accumulates
+  const fullOutput = [...newSession.output, ...outputLines];
+
+  // Handle awaitingEnter (after "Conexión interrumpida" or "Sesión cerrada")
+  if (session.awaitingEnter) {
+    newSession.awaitingEnter = false;
+    // Re-execute the same option after Enter
+    return executeCliOption(routerId, newRouterState, newSession, optionId, physicalAssignment, addressPlan, providedValue, secondValue);
   }
 
   // Handle awaitingEnter (after "Conexión interrumpida" or "Sesión cerrada")
@@ -218,12 +296,15 @@ export function executeCliOption(
 
   // Execute the option
   if (isSpecialOption) {
-    return handleSpecialOption(optionId, routerId, newRouterState, newSession, outputLines, addressPlan, providedValue, secondValue);
+    const result = handleSpecialOption(optionId, routerId, newRouterState, newSession, outputLines, addressPlan, providedValue, secondValue, fullState);
+    // result.newSession.output already contains full history from handler
+    return result;
   }
 
   // For non-special options, option must exist (validated above)
   if (!option) {
-    return { newRouterState, newSession, outputLines: ['% Opción no encontrada'] };
+    newSession.output = [...newSession.output, ...outputLines, '% Opción no encontrada'];
+    return { newRouterState, newSession, outputLines: newSession.output };
   }
 
   switch (option.action) {
@@ -231,7 +312,7 @@ export function executeCliOption(
       return handleTransition(option, newRouterState, newSession, outputLines);
 
     case 'execute':
-      return handleExecute(option, routerId, newRouterState, newSession, outputLines, addressPlan, physicalAssignment);
+      return handleExecute(option, routerId, newRouterState, newSession, outputLines, addressPlan, physicalAssignment, fullState);
 
     case 'value-select':
       return handleValueSelect(option, newRouterState, newSession, outputLines, addressPlan);
@@ -259,8 +340,18 @@ function handleSpecialOption(
   output: string[],
   addressPlan: any,
   providedValue?: string,
-  secondValue?: string
+  secondValue?: string,
+  fullState?: any
 ): CliExecutionResult {
+  // Helper to add command echo with spacing
+  const addCommandEcho = (cmd: string) => {
+    const hasPriorContent = session.output.length > 2 || (session.output.length === 2 && session.output[1] !== '');
+    if (hasPriorContent) {
+      output.push('');
+    }
+    output.push(`${getPrompt(routerState.running.hostname, session.mode)}${cmd}`);
+  };
+
   switch (optionId) {
     case 'ip-address-set': {
       // Second step of ip address: providedValue=IP, secondValue=mask
@@ -270,10 +361,12 @@ function handleSpecialOption(
           iface.ip = providedValue;
           iface.mask = secondValue;
         }
-        output.push(`${getPrompt(routerState.running.hostname, session.mode)}ip address ${providedValue} ${secondValue}`);
+        addCommandEcho(`ip address ${providedValue} ${secondValue}`);
       }
-      session.interfaceContext = undefined;
-      return { newRouterState: routerState, newSession: session, outputLines: output };
+      // Don't clear interfaceContext - let it persist for subsequent commands (no-shutdown, etc.)
+      // It will be cleared when leaving config-if mode via transition
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
     }
 
     case 'network-set': {
@@ -282,8 +375,9 @@ function handleSpecialOption(
         routerState.running.rip.networks.push(providedValue);
         routerState.running.rip.enabled = true;
       }
-      output.push(`${getPrompt(routerState.running.hostname, session.mode)}network ${providedValue}`);
-      return { newRouterState: routerState, newSession: session, outputLines: output };
+      addCommandEcho(`network ${providedValue}`);
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
     }
 
     case 'no-network-set': {
@@ -294,12 +388,175 @@ function handleSpecialOption(
           routerState.running.rip.enabled = false;
         }
       }
-      output.push(`${getPrompt(routerState.running.hostname, session.mode)}no network ${providedValue}`);
-      return { newRouterState: routerState, newSession: session, outputLines: output };
+      addCommandEcho(`no network ${providedValue}`);
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
+    }
+
+    case 'value-select-cancel': {
+      // User cancelled value selection
+      // NEVER clear interfaceContext here - it should persist until user exits config-if mode via transition
+      // This allows user to cancel IP/mask selection and still do other interface commands (no shutdown, etc.)
+      output.push('% Selección cancelada');
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
+    }
+
+    case 'hostname-set': {
+      // Set hostname from providedValue
+      if (providedValue) {
+        routerState.running.hostname = providedValue;
+        addCommandEcho(`hostname ${providedValue}`);
+      }
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
+    }
+
+    case 'ping-set': {
+      // Execute ping with selected destination (router-initiated)
+      if (providedValue && fullState) {
+        const sourceRouterConfig = routerState.running;
+        // Find source IP - use first non-shutdown interface with IP
+        let sourceIp = '';
+        for (const [, iface] of Object.entries(sourceRouterConfig.interfaces)) {
+          if (iface.ip && iface.mask && !iface.shutdown) {
+            sourceIp = iface.ip;
+            break;
+          }
+        }
+        // Fallback to loopback if available
+        if (!sourceIp) {
+          for (const [name, iface] of Object.entries(sourceRouterConfig.interfaces)) {
+            if (name.startsWith('loopback') && iface.ip && iface.mask && !iface.shutdown) {
+              sourceIp = iface.ip;
+              break;
+            }
+          }
+        }
+
+        if (sourceIp) {
+          addCommandEcho(`ping ${providedValue}`);
+          output.push(''); // Space after command
+
+          const trace = simulatePing(
+            sourceIp,
+            providedValue,
+            // Extract running configs from router states
+            Object.fromEntries(
+              Object.entries(fullState.routers as Record<RouterId, RouterState>).map(([id, state]) => [id, state.running])
+            ) as Record<RouterId, RouterConfig>,
+            fullState.physicalAssignment,
+            fullState.addressPlan,
+            fullState.cables.filter((c: any) => c.seated).map((c: any) => ({
+              portA: c.endA!,
+              portB: c.endB!,
+              up: c.seated,
+            })) as LinkState[],
+            fullState.pcs
+          );
+
+          // Output ping results
+          if (trace.success && trace.replyReceived) {
+            output.push(`Reply from ${providedValue}: bytes=32 time<1ms TTL=255`);
+            output.push(`Reply from ${providedValue}: bytes=32 time<1ms TTL=255`);
+            output.push(`Reply from ${providedValue}: bytes=32 time<1ms TTL=255`);
+            output.push(`Reply from ${providedValue}: bytes=32 time<1ms TTL=255`);
+            output.push(''); // Space before statistics
+            output.push(`Ping statistics for ${providedValue}:`);
+            output.push(`    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),`);
+            output.push(`Approximate round trip times in milli-seconds:`);
+            output.push(`    Minimum = 0ms, Maximum = 0ms, Average = 0ms`);
+          } else if (trace.success && !trace.replyReceived) {
+            output.push(`Request timed out.`);
+            output.push(`Request timed out.`);
+            output.push(`Request timed out.`);
+            output.push(`Request timed out.`);
+            output.push(''); // Space before statistics
+            output.push(`Ping statistics for ${providedValue}:`);
+            output.push(`    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),`);
+          } else {
+            output.push(`Destination host unreachable.`);
+            output.push(`Destination host unreachable.`);
+            output.push(`Destination host unreachable.`);
+            output.push(`Destination host unreachable.`);
+            output.push(''); // Space before statistics
+            output.push(`Ping statistics for ${providedValue}:`);
+            output.push(`    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),`);
+          }
+        } else {
+          output.push('% No source interface with IP configured');
+        }
+      }
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
+    }
+
+    case 'pc-ping-set': {
+      // Execute ping initiated from PC (providedValue = PC IP, secondValue = destination)
+      // This is called from PC Terminal when console is connected
+      if (providedValue && secondValue && fullState) {
+        const sourceIp = providedValue; // PC's IP
+        const destinationIp = secondValue;
+        // Determine which router the PC is connected to via console
+        const connectedRouterId = session.routerId;
+        const routerHostname = routerState.running.hostname;
+        addCommandEcho(`ping ${destinationIp} (from PC ${sourceIp})`);
+
+        const trace = simulatePing(
+          sourceIp,
+          destinationIp,
+          // Extract running configs from router states
+          Object.fromEntries(
+            Object.entries(fullState.routers as Record<RouterId, RouterState>).map(([id, state]) => [id, state.running])
+          ) as Record<RouterId, RouterConfig>,
+          fullState.physicalAssignment,
+          fullState.addressPlan,
+          fullState.cables.filter((c: any) => c.seated).map((c: any) => ({
+            portA: c.endA!,
+            portB: c.endB!,
+            up: c.seated,
+          })) as LinkState[],
+          fullState.pcs
+        );
+
+        // Output ping results
+        output.push(''); // Space after command
+        if (trace.success && trace.replyReceived) {
+          output.push(`Reply from ${destinationIp}: bytes=32 time<1ms TTL=255`);
+          output.push(`Reply from ${destinationIp}: bytes=32 time<1ms TTL=255`);
+          output.push(`Reply from ${destinationIp}: bytes=32 time<1ms TTL=255`);
+          output.push(`Reply from ${destinationIp}: bytes=32 time<1ms TTL=255`);
+          output.push(''); // Space before statistics
+          output.push(`Ping statistics for ${destinationIp}:`);
+          output.push(`    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),`);
+          output.push(`Approximate round trip times in milli-seconds:`);
+          output.push(`    Minimum = 0ms, Maximum = 0ms, Average = 0ms`);
+        } else if (trace.success && !trace.replyReceived) {
+          output.push(`Request timed out.`);
+          output.push(`Request timed out.`);
+          output.push(`Request timed out.`);
+          output.push(`Request timed out.`);
+          output.push(''); // Space before statistics
+          output.push(`Ping statistics for ${destinationIp}:`);
+          output.push(`    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),`);
+        } else {
+          output.push(`Destination host unreachable.`);
+          output.push(`Destination host unreachable.`);
+          output.push(`Destination host unreachable.`);
+          output.push(`Destination host unreachable.`);
+          output.push(''); // Space before statistics
+          output.push(`Ping statistics for ${destinationIp}:`);
+          output.push(`    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),`);
+        }
+      }
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
     }
 
     default:
-      return { newRouterState: routerState, newSession: session, outputLines: ['% Opción especial no implementada'] };
+      output.push('% Opción especial no implementada');
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output };
   }
 }
 
@@ -309,17 +566,29 @@ function handleTransition(
   session: TerminalSession,
   output: string[]
 ): CliExecutionResult {
+  // Capture old mode for prompt BEFORE changing
+  const oldMode = session.mode;
   if (option.targetMode) {
     session.mode = option.targetMode;
     // Clear interface context when leaving config-if
     if (session.mode !== 'config-if') {
       session.interfaceContext = undefined;
+    } else if (option.interfaceContext) {
+      // Set interface context when entering config-if
+      session.interfaceContext = option.interfaceContext;
     }
   }
   if (option.generatesCommand) {
-    output.push(`${getPrompt(routerState.running.hostname, session.mode)}${option.generatesCommand}`);
+    // Add blank line before command for visual separation if there's prior content
+    // (not just the initial prompt)
+    const hasPriorContent = session.output.length > 2 || (session.output.length === 2 && session.output[1] !== '');
+    if (hasPriorContent) {
+      output.push('');
+    }
+    output.push(`${getPrompt(routerState.running.hostname, oldMode)}${option.generatesCommand}`);
   }
-  return { newRouterState: routerState, newSession: session, outputLines: output };
+  session.output = [...session.output, ...output];
+  return { newRouterState: routerState, newSession: session, outputLines: session.output };
 }
 
 function handleExecute(
@@ -328,11 +597,21 @@ function handleExecute(
   routerState: RouterState,
   session: TerminalSession,
   output: string[],
-  addressPlan: any,
-  physicalAssignment: PhysicalAssignment
+  addressPlan: AddressPlan,
+  physicalAssignment: PhysicalAssignment,
+  fullState?: GameState
 ): CliExecutionResult {
-  const cmd = option.generatesCommand || '';
-  output.push(`${getPrompt(routerState.running.hostname, session.mode)}${cmd}`);
+  // Skip command echo for reload confirm/cancel (already echoed on first call)
+  const isReloadConfirm = option.id === 'reload' && session.__reloadConfirm;
+  if (!isReloadConfirm) {
+    const cmd = option.generatesCommand || '';
+    // Add blank line before command for visual separation if there's prior content
+    const hasPriorContent = session.output.length > 2 || (session.output.length === 2 && session.output[1] !== '');
+    if (hasPriorContent) {
+      output.push('');
+    }
+    output.push(`${getPrompt(routerState.running.hostname, session.mode)}${cmd}`);
+  }
 
   switch (option.id) {
     case 'copy-run-start':
@@ -345,11 +624,36 @@ function handleExecute(
     case 'erase-start':
       routerState.startup = null;
       routerState.erasedSinceBoot = true;
+      session.pendingConfirm = 'erase';
       output.push('Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]');
-      output.push('[OK]');
-      break;
+      session.output = [...session.output, ...output];
+      return { newRouterState: routerState, newSession: session, outputLines: session.output, awaitingConfirm: 'erase' };
 
     case 'reload':
+      // First confirmation prompt
+      if (!session.pendingConfirm) {
+        session.pendingConfirm = 'reload';
+        output.push('Proceed with reload? [confirm]');
+        session.output = [...session.output, ...output];
+        return { newRouterState: routerState, newSession: session, outputLines: session.output, awaitingConfirm: 'reload' };
+      }
+      // If we get here with pendingConfirm, it means user clicked confirm
+      if (session.__reloadConfirm === 'confirm') {
+        session.pendingConfirm = undefined;
+        session.__reloadConfirm = undefined;
+      } else if (session.__reloadConfirm === 'cancel') {
+        session.pendingConfirm = undefined;
+        session.__reloadConfirm = undefined;
+        output.push('Operación cancelada.');
+        session.output = [...session.output, ...output];
+        return { newRouterState: routerState, newSession: session, outputLines: session.output };
+      } else {
+        // No confirm/cancel - show prompt again
+        output.push('Proceed with reload? [confirm]');
+        session.output = [...session.output, ...output];
+        return { newRouterState: routerState, newSession: session, outputLines: session.output, awaitingConfirm: 'reload' };
+      }
+
       if (routerState.startup) {
         routerState.running = deepClone(routerState.startup);
       } else {
@@ -412,6 +716,7 @@ function handleExecute(
     case 'version-1':
       routerState.running.rip.version = 1;
       routerState.running.rip.enabled = true;
+      // Command echo already added at line 481, don't duplicate
       break;
 
     // Show commands - generate output from current state
@@ -424,18 +729,43 @@ function handleExecute(
       break;
 
     case 'show-ip-route':
-      output.push(...deriveIpRoute(routerState.running, routerId));
+      if (fullState) {
+        // Extract running configs from router states
+        const allRunningConfigs = Object.fromEntries(
+          Object.entries(fullState.routers as Record<RouterId, RouterState>).map(([id, state]) => [id, state.running])
+        ) as Record<RouterId, RouterConfig>;
+        output.push(...deriveIpRoute(
+          routerState.running,
+          routerId,
+          allRunningConfigs,
+          physicalAssignment,
+          addressPlan,
+          fullState.cables.filter((c: any) => c.seated).map((c: any) => ({
+            portA: c.endA!,
+            portB: c.endB!,
+            up: c.seated,
+          })) as LinkState[]
+        ));
+      } else {
+        output.push(...deriveIpRoute(routerState.running, routerId));
+      }
       break;
 
     case 'show-ip-interface-brief':
       output.push(...deriveIpInterfaceBrief(routerState.running, routerId));
       break;
 
+    case 'ping':
+      // Ping is handled via value-select, not execute
+      // This case shouldn't be reached normally
+      break;
+
     default:
       output.push('% Comando ejecutado (simulado)');
   }
 
-  return { newRouterState: routerState, newSession: session, outputLines: output };
+  session.output = [...session.output, ...output];
+  return { newRouterState: routerState, newSession: session, outputLines: session.output };
 }
 
 function handleValueSelect(
@@ -446,7 +776,9 @@ function handleValueSelect(
   addressPlan: any
 ): CliExecutionResult {
   if (!option.valueType || option.valueType === 'show-type') {
-    return { newRouterState: routerState, newSession: session, outputLines: [...output, '% Seleccione un tipo de show'] };
+    output.push('% Seleccione un tipo de show');
+    session.output = [...session.output, ...output];
+    return { newRouterState: routerState, newSession: session, outputLines: session.output };
   }
 
   let items: any[] = [];
@@ -463,6 +795,9 @@ function handleValueSelect(
     case 'mask':
       items = getValueList('mask', addressPlan);
       break;
+    case 'hostname':
+      items = getValueList('hostname', addressPlan);
+      break;
   }
 
   if (option.id === 'no-network' && session.mode === 'config-router') {
@@ -477,14 +812,15 @@ function handleValueSelect(
     session.interfaceContext = session.interfaceContext; // Already set by transition to config-if
   }
 
+  session.output = [...session.output, ...output];
   return {
     newRouterState: routerState,
     newSession: session,
-    outputLines: output,
+    outputLines: session.output,
     awaitingValueSelect: {
       valueType: option.valueType,
       commandTemplate: option.generatesCommand || '',
-    },
+    } as TerminalSession['awaitingValueSelect'],
   };
 }
 
@@ -515,7 +851,8 @@ function handleHelp(option: CliMenuOption, mode: ExecMode, session: TerminalSess
       output.push(`  ${opt}`);
     }
   }
-  return { newRouterState: {} as any, newSession: session, outputLines: output };
+  session.output = [...session.output, ...output];
+  return { newRouterState: {} as any, newSession: session, outputLines: session.output };
 }
 
 function handleExitSession(
@@ -526,7 +863,8 @@ function handleExitSession(
   if (session.mode === 'user') {
     output.push('Sesión cerrada. Pulse Enter para continuar.');
     session.awaitingEnter = true;
-    return { newRouterState: routerState, newSession: session, outputLines: output, sessionClosed: true };
+    session.output = [...session.output, ...output];
+    return { newRouterState: routerState, newSession: session, outputLines: session.output, sessionClosed: true };
   } else {
     // Exit from privileged/config modes goes down one level
     const modeOrder: ExecMode[] = ['user', 'privileged', 'config', 'config-if', 'config-router'];
@@ -538,8 +876,9 @@ function handleExitSession(
       }
     }
     output.push(`${getPrompt(routerState.running.hostname, session.mode)}exit`);
+    session.output = [...session.output, ...output];
+    return { newRouterState: routerState, newSession: session, outputLines: session.output };
   }
-  return { newRouterState: routerState, newSession: session, outputLines: output };
 }
 
 function handleConfirm(
@@ -557,6 +896,8 @@ function handleConfirm(
     routerState.erasedSinceBoot = true;
     output.push('[OK] Configuración de inicio borrada.');
   } else if (confirmType === 'reload') {
+    // Reload is now handled in handleExecute with two-step confirmation
+    // This shouldn't be reached normally, but handle gracefully
     if (routerState.startup) {
       routerState.running = deepClone(routerState.startup);
     } else {
@@ -583,15 +924,28 @@ function handleConfirm(
     session.mode = 'user';
     session.interfaceContext = undefined;
 
-    output.push('Proceed with reload? [confirm]');
     output.push('');
-    output.push('System Bootstrap, Version 15.2...');
+    output.push('System Bootstrap, Version 15.2, RELEASE SOFTWARE');
+    output.push('Copyright (c) 1999-2020 by Cisco Systems, Inc.');
+    output.push('Compiled Wed 15-Apr-20 12:34 by prod_rel_team');
+    output.push('');
+    output.push('Restricted Rights Legend');
+    output.push('Use, duplication, or disclosure by the Government is');
+    output.push('subject to restrictions as set forth in subparagraph');
+    output.push('(c) of the Commercial Computer Software - Restricted');
+    output.push('Rights clause at FAR sec. 52.227-19 and subparagraph');
+    output.push('(c) (1) (ii) of the Rights in Technical Data and Computer');
+    output.push('Software clause at DFARS sec. 252.227-7013.');
+    output.push('');
     output.push(`${routerState.running.hostname} uptime is 0 minutes`);
     output.push('System returned to ROM by reload');
+    output.push('System restarted at 00:00:00 UTC Mon Jan 1 2024');
+    output.push('');
     output.push('Press RETURN to get started!');
   }
 
-  return { newRouterState: routerState, newSession: session, outputLines: output };
+  session.output = [...session.output, ...output];
+  return { newRouterState: routerState, newSession: session, outputLines: session.output };
 }
 
 function getPrompt(hostname: string, mode: ExecMode): string {

@@ -73,10 +73,17 @@ export function getMajorNetworks(plan: AddressPlan): ValueListItem[] {
 }
 
 /**
- * Ping destinations (all reachable IPs in topology).
+ * Ping destinations (all reachable IPs in topology, deduplicated).
  */
 export function getPingDestinations(plan: AddressPlan): ValueListItem[] {
-  return getAllIpAddresses(plan);
+  const all = getAllIpAddresses(plan);
+  // Deduplicate by value (some IPs appear multiple times: e.g., gateway = router interface)
+  const seen = new Set<string>();
+  return all.filter(item => {
+    if (seen.has(item.value)) return false;
+    seen.add(item.value);
+    return true;
+  });
 }
 
 /**
@@ -119,7 +126,7 @@ export function buildMenuOptions(
       return [
         { id: 'enable', label: 'enable', action: 'transition', targetMode: 'privileged', generatesCommand: 'enable' },
         { id: 'show', label: 'show…', action: 'show', subMenu: getShowTypes('user').map(s => ({
-          id: s.value, label: s.label, action: 'execute', generatesCommand: `show ${s.value}`, valueType: 'show-type'
+          id: s.value, label: s.label, action: 'execute', generatesCommand: `show ${s.label}`, valueType: 'show-type'
         })) },
         { id: 'help', label: 'help', action: 'help', generatesCommand: 'help' },
         { id: 'exit', label: 'exit', action: 'exit-session' },
@@ -131,7 +138,7 @@ export function buildMenuOptions(
       return [
         { id: 'config-t', label: 'configure terminal', action: 'transition', targetMode: 'config', generatesCommand: 'configure terminal' },
         { id: 'show', label: 'show…', action: 'show', subMenu: getShowTypes('privileged').map(s => ({
-          id: s.value, label: s.label, action: 'execute', generatesCommand: `show ${s.value}`, valueType: 'show-type'
+          id: s.value, label: s.label, action: 'execute', generatesCommand: `show ${s.label}`, valueType: 'show-type'
         })) },
         { id: 'ping', label: 'ping', action: 'value-select', valueType: 'ping-dest', generatesCommand: 'ping {value}' },
         { id: 'copy-run-start', label: 'copy running-config startup-config', action: 'execute', generatesCommand: 'copy running-config startup-config', requiresConfirm: true },
@@ -143,6 +150,7 @@ export function buildMenuOptions(
 
     case 'config': {
       const options: CliMenuOption[] = [
+        { id: 'hostname', label: 'hostname', action: 'value-select', valueType: 'hostname', generatesCommand: 'hostname {value}' },
         { id: 'int-wan', label: `interface ${wan}`, action: 'transition', targetMode: 'config-if', generatesCommand: `interface ${wan}`, interfaceContext: wan },
         { id: 'int-lan', label: `interface ${lan}`, action: 'transition', targetMode: 'config-if', generatesCommand: `interface ${lan}`, interfaceContext: lan },
       ];
@@ -191,7 +199,7 @@ export function buildMenuOptions(
  * Gets the value list for a given valueType and context.
  */
 export function getValueList(
-  valueType: 'ip-address' | 'mask' | 'network' | 'ping-dest',
+  valueType: 'ip-address' | 'mask' | 'network' | 'ping-dest' | 'hostname',
   plan: AddressPlan,
   routerRole?: RouterId,
   currentNetworks?: string[]
@@ -205,6 +213,12 @@ export function getValueList(
       return getMajorNetworks(plan);
     case 'ping-dest':
       return getPingDestinations(plan);
+    case 'hostname':
+      return [
+        { value: 'R1', label: 'R1', description: 'Router 1' },
+        { value: 'R2', label: 'R2', description: 'Router 2' },
+        { value: 'R3', label: 'R3', description: 'Router 3' },
+      ];
     default:
       return [];
   }
